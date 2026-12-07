@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface SystemSnackbarProps {
   message: string | null;
@@ -17,10 +17,46 @@ export const SystemSnackbar: React.FC<SystemSnackbarProps> = ({
   onAction,
   onDismiss,
 }) => {
+  const [paused, setPaused] = useState(false);
+  const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
+
+  useEffect(() => {
+    if (!message || paused) return;
+    const timer = window.setTimeout(() => {
+      onDismissRef.current();
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [message, detail, paused]);
+
   if (!message) return null;
 
   return (
-    <div className="snackbar-float" role="status" aria-live="polite">
+    <div
+      className="snackbar-float"
+      role="status"
+      aria-live="polite"
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onTouchStart={(e) => {
+        setPaused(true);
+        if (e.touches.length === 1) {
+          touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }}
+      onTouchEnd={(e) => {
+        setPaused(false);
+        const start = touchRef.current;
+        touchRef.current = null;
+        if (!start || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > 44 || dy < -30 || dy > 36) {
+          onDismiss();
+        }
+      }}
+    >
       <div className="snackbar-float__content">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
           <path d="M20 6L9 17l-5-5" />

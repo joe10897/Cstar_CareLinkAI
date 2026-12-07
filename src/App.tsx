@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -8,6 +8,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -15,22 +16,73 @@ import { TopPetHeader } from './components/shell/TopPetHeader';
 import { BottomTabBar } from './components/shell/BottomTabBar';
 import { SystemSnackbar } from './components/overlays/SystemSnackbar';
 import { HomeDailyPage } from './pages/HomeDailyPage';
-import { FGSScannerPage } from './pages/FGSScannerPage';
-import { AIChatTriagePage } from './pages/AIChatTriagePage';
-import { TrendsBloodPage } from './pages/TrendsBloodPage';
-import { SitterHandoverPage } from './pages/SitterHandoverPage';
-import { PetProfilePage } from './pages/PetProfilePage';
-import { SitterPortalPage } from './pages/SitterPortalPage';
 import { LoginPage } from './pages/LoginPage';
-import { BetaFeedbackPage } from './pages/BetaFeedbackPage';
-import { AdminFGSDatasetPage } from './pages/AdminFGSDatasetPage';
-import { AdminClinicCRMPage } from './pages/AdminClinicCRMPage';
-import { AdminBetaAnalyticsPage } from './pages/AdminBetaAnalyticsPage';
-import { ShareablePacketPage } from './pages/ShareablePacketPage';
 import { carelinkStore, type PetProfile } from './services/carelinkStore';
 import { apiClient } from './services/apiClient';
 import { useHapticAudio } from './hooks/useHapticAudio';
 import { useRealtimeReferrals } from './hooks/useRealtimeReferrals';
+import { useSwipeTabs } from './hooks/useSwipeTabs';
+
+const FGSScannerPage = lazy(() =>
+  import('./pages/FGSScannerPage').then((m) => ({ default: m.FGSScannerPage }))
+);
+const AIChatTriagePage = lazy(() =>
+  import('./pages/AIChatTriagePage').then((m) => ({ default: m.AIChatTriagePage }))
+);
+const TrendsBloodPage = lazy(() =>
+  import('./pages/TrendsBloodPage').then((m) => ({ default: m.TrendsBloodPage }))
+);
+const SitterHandoverPage = lazy(() =>
+  import('./pages/SitterHandoverPage').then((m) => ({ default: m.SitterHandoverPage }))
+);
+const PetProfilePage = lazy(() =>
+  import('./pages/PetProfilePage').then((m) => ({ default: m.PetProfilePage }))
+);
+const SitterPortalPage = lazy(() =>
+  import('./pages/SitterPortalPage').then((m) => ({ default: m.SitterPortalPage }))
+);
+const BetaFeedbackPage = lazy(() =>
+  import('./pages/BetaFeedbackPage').then((m) => ({ default: m.BetaFeedbackPage }))
+);
+const AdminFGSDatasetPage = lazy(() =>
+  import('./pages/AdminFGSDatasetPage').then((m) => ({ default: m.AdminFGSDatasetPage }))
+);
+const AdminClinicCRMPage = lazy(() =>
+  import('./pages/AdminClinicCRMPage').then((m) => ({ default: m.AdminClinicCRMPage }))
+);
+const AdminBetaAnalyticsPage = lazy(() =>
+  import('./pages/AdminBetaAnalyticsPage').then((m) => ({ default: m.AdminBetaAnalyticsPage }))
+);
+const ShareablePacketPage = lazy(() =>
+  import('./pages/ShareablePacketPage').then((m) => ({ default: m.ShareablePacketPage }))
+);
+
+const CORE_TAB_ROUTES = [
+  '/app/home',
+  '/app/fgs-scan',
+  '/app/chat',
+  '/app/trends',
+  '/app/sitters',
+] as const;
+
+function getTabIndex(pathname: string): number {
+  if (pathname === '/' || pathname.startsWith('/app/home') || pathname.startsWith('/app/daily')) return 0;
+  if (pathname.startsWith('/app/fgs-scan') || pathname.startsWith('/app/fgs-scanner')) return 1;
+  if (pathname.startsWith('/app/chat')) return 2;
+  if (pathname.startsWith('/app/trends') || pathname.startsWith('/app/blood-test')) return 3;
+  if (pathname.startsWith('/app/sitters') || pathname.startsWith('/app/sitter') || pathname.startsWith('/app/clinics')) {
+    return 4;
+  }
+  return -1;
+}
+
+const RouteSkeleton: React.FC = () => (
+  <div className="route-skeleton" aria-busy="true" aria-label="載入頁面內容">
+    <div className="route-skeleton__bar route-skeleton__bar--lg" />
+    <div className="route-skeleton__card" />
+    <div className="route-skeleton__card route-skeleton__card--tall" />
+  </div>
+);
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -53,6 +105,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 const AppLayout: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAuthenticated, workspaceVersion } = useAuth();
   const {
     hapticEnabled,
@@ -71,6 +124,8 @@ const AppLayout: React.FC = () => {
     detail?: string;
   } | null>(null);
 
+  const viewportRef = useRef<HTMLElement>(null);
+
   useEffect(() => {
     const latestPets = carelinkStore.getPets();
     setPets(latestPets);
@@ -84,6 +139,44 @@ const AppLayout: React.FC = () => {
   const isAdminRoute = path.startsWith('/admin');
   const isLoginRoute = path.startsWith('/login');
   const isFgsRoute = path.startsWith('/app/fgs-scan');
+  const currentTabIndex = getTabIndex(path);
+
+  const prevTabRef = useRef<number>(currentTabIndex);
+  const [transitionDir, setTransitionDir] = useState<'none' | 'forward' | 'backward'>('none');
+
+  useEffect(() => {
+    const prev = prevTabRef.current;
+    if (currentTabIndex >= 0 && prev >= 0 && currentTabIndex !== prev) {
+      setTransitionDir(currentTabIndex > prev ? 'forward' : 'backward');
+    } else {
+      setTransitionDir('none');
+    }
+    prevTabRef.current = currentTabIndex;
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [path, currentTabIndex]);
+
+  const handleSwipeNavigate = useCallback(
+    (nextRoute: string) => {
+      triggerWaterDropTap();
+      navigate(nextRoute);
+    },
+    [navigate, triggerWaterDropTap]
+  );
+
+  const { dragOffsetX, isSwiping } = useSwipeTabs(viewportRef, {
+    routes: CORE_TAB_ROUTES,
+    currentIndex: currentTabIndex,
+    enabled:
+      isAuthenticated &&
+      !isAdminRoute &&
+      !isLoginRoute &&
+      !path.startsWith('/packet/') &&
+      !path.startsWith('/sitter/') &&
+      currentTabIndex >= 0,
+    onNavigate: handleSwipeNavigate,
+  });
 
   // Record authenticated page views for 20-30 user beta telemetry
   useEffect(() => {
@@ -159,6 +252,21 @@ const AppLayout: React.FC = () => {
     </ProtectedRoute>
   );
 
+  const stageAnimClass =
+    transitionDir === 'forward'
+      ? 'route-stage route-stage--from-right'
+      : transitionDir === 'backward'
+      ? 'route-stage route-stage--from-left'
+      : 'route-stage route-stage--fade';
+
+  const swipeStyle =
+    isSwiping || dragOffsetX !== 0
+      ? {
+          transform: `translate3d(${dragOffsetX}px, 0, 0)`,
+          transition: isSwiping ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+      : undefined;
+
   return (
     <div className={isAdminRoute ? 'app-shell app-shell--wide' : 'app-shell app-shell--consumer'}>
       <TopPetHeader
@@ -168,6 +276,7 @@ const AppLayout: React.FC = () => {
         hapticEnabled={hapticEnabled}
         onToggleHaptic={toggleHapticAudio}
         redAlertCount={redAlertCount}
+        onNotify={handleNotify}
       />
 
       <SystemSnackbar
@@ -177,6 +286,7 @@ const AppLayout: React.FC = () => {
       />
 
       <main
+        ref={viewportRef}
         className={
           isAdminRoute
             ? 'stitch-viewport stitch-viewport--wide'
@@ -189,214 +299,219 @@ const AppLayout: React.FC = () => {
               ? 'stitch-main-body stitch-main-body--flush'
               : 'stitch-main-body'
           }
+          style={swipeStyle}
         >
           <ErrorBoundary>
-            <Routes>
-              <Route path="/" element={<Navigate to={isAuthenticated ? '/app/home' : '/login'} replace />} />
-              <Route
-                path="/login"
-                element={
-                  <LoginPage
-                    onTriggerTap={triggerWaterDropTap}
-                    onTriggerConfirm={triggerConfirmChord}
-                    onNotify={handleNotify}
+            <div key={path} className={stageAnimClass}>
+              <Suspense fallback={<RouteSkeleton />}>
+                <Routes location={location}>
+                  <Route path="/" element={<Navigate to={isAuthenticated ? '/app/home' : '/login'} replace />} />
+                  <Route
+                    path="/login"
+                    element={
+                      <LoginPage
+                        onTriggerTap={triggerWaterDropTap}
+                        onTriggerConfirm={triggerConfirmChord}
+                        onNotify={handleNotify}
+                      />
+                    }
                   />
-                }
-              />
-              <Route
-                path="/packet/:shareToken"
-                element={<ShareablePacketPage />}
-              />
-              <Route
-                path="/app/home"
-                element={
-                  <ProtectedRoute>
-                    <HomeDailyPage
-                      selectedPet={selectedPet}
-                      hapticEnabled={hapticEnabled}
-                      onToggleHaptic={toggleHapticAudio}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/daily"
-                element={
-                  <ProtectedRoute>
-                    <HomeDailyPage
-                      selectedPet={selectedPet}
-                      hapticEnabled={hapticEnabled}
-                      onToggleHaptic={toggleHapticAudio}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/fgs-scan"
-                element={
-                  <ProtectedRoute>
-                    <FGSScannerPage
-                      selectedPet={selectedPet}
-                      onPetUpdated={refreshPets}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/fgs-scanner"
-                element={
-                  <ProtectedRoute>
-                    <FGSScannerPage
-                      selectedPet={selectedPet}
-                      onPetUpdated={refreshPets}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/chat"
-                element={
-                  <ProtectedRoute>
-                    <AIChatTriagePage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/trends"
-                element={
-                  <ProtectedRoute>
-                    <TrendsBloodPage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/blood-test"
-                element={
-                  <ProtectedRoute>
-                    <TrendsBloodPage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/sitters"
-                element={
-                  <ProtectedRoute>
-                    <SitterHandoverPage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/sitter"
-                element={
-                  <ProtectedRoute>
-                    <SitterHandoverPage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/clinics"
-                element={
-                  <ProtectedRoute>
-                    <SitterHandoverPage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/profile"
-                element={
-                  <ProtectedRoute>
-                    <PetProfilePage
-                      pets={pets}
-                      selectedPet={selectedPet}
-                      onSelectPet={handleSelectPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/app/feedback"
-                element={
-                  <ProtectedRoute>
-                    <BetaFeedbackPage
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/sitter/portal"
-                element={
-                  <ProtectedRoute>
-                    <SitterPortalPage
-                      selectedPet={selectedPet}
-                      onTriggerTap={triggerWaterDropTap}
-                      onTriggerConfirm={triggerConfirmChord}
-                      onNotify={handleNotify}
-                    />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/beta-analytics"
-                element={renderAdminWorkspace(<AdminBetaAnalyticsPage />)}
-              />
-              <Route
-                path="/admin/fgs-dataset"
-                element={renderAdminWorkspace(<AdminFGSDatasetPage />)}
-              />
-              <Route
-                path="/admin/clinic-crm"
-                element={renderAdminWorkspace(<AdminClinicCRMPage />)}
-              />
-              <Route path="*" element={<Navigate to={isAuthenticated ? '/app/home' : '/login'} replace />} />
-            </Routes>
+                  <Route
+                    path="/packet/:shareToken"
+                    element={<ShareablePacketPage />}
+                  />
+                  <Route
+                    path="/app/home"
+                    element={
+                      <ProtectedRoute>
+                        <HomeDailyPage
+                          selectedPet={selectedPet}
+                          hapticEnabled={hapticEnabled}
+                          onToggleHaptic={toggleHapticAudio}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/daily"
+                    element={
+                      <ProtectedRoute>
+                        <HomeDailyPage
+                          selectedPet={selectedPet}
+                          hapticEnabled={hapticEnabled}
+                          onToggleHaptic={toggleHapticAudio}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/fgs-scan"
+                    element={
+                      <ProtectedRoute>
+                        <FGSScannerPage
+                          selectedPet={selectedPet}
+                          onPetUpdated={refreshPets}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/fgs-scanner"
+                    element={
+                      <ProtectedRoute>
+                        <FGSScannerPage
+                          selectedPet={selectedPet}
+                          onPetUpdated={refreshPets}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/chat"
+                    element={
+                      <ProtectedRoute>
+                        <AIChatTriagePage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/trends"
+                    element={
+                      <ProtectedRoute>
+                        <TrendsBloodPage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/blood-test"
+                    element={
+                      <ProtectedRoute>
+                        <TrendsBloodPage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/sitters"
+                    element={
+                      <ProtectedRoute>
+                        <SitterHandoverPage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/sitter"
+                    element={
+                      <ProtectedRoute>
+                        <SitterHandoverPage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/clinics"
+                    element={
+                      <ProtectedRoute>
+                        <SitterHandoverPage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/profile"
+                    element={
+                      <ProtectedRoute>
+                        <PetProfilePage
+                          pets={pets}
+                          selectedPet={selectedPet}
+                          onSelectPet={handleSelectPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/app/feedback"
+                    element={
+                      <ProtectedRoute>
+                        <BetaFeedbackPage
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/sitter/portal"
+                    element={
+                      <ProtectedRoute>
+                        <SitterPortalPage
+                          selectedPet={selectedPet}
+                          onTriggerTap={triggerWaterDropTap}
+                          onTriggerConfirm={triggerConfirmChord}
+                          onNotify={handleNotify}
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/beta-analytics"
+                    element={renderAdminWorkspace(<AdminBetaAnalyticsPage />)}
+                  />
+                  <Route
+                    path="/admin/fgs-dataset"
+                    element={renderAdminWorkspace(<AdminFGSDatasetPage />)}
+                  />
+                  <Route
+                    path="/admin/clinic-crm"
+                    element={renderAdminWorkspace(<AdminClinicCRMPage />)}
+                  />
+                  <Route path="*" element={<Navigate to={isAuthenticated ? '/app/home' : '/login'} replace />} />
+                </Routes>
+              </Suspense>
+            </div>
           </ErrorBoundary>
 
           {!isLoginRoute && (

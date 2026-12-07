@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CARELINK_ASSETS, type PetProfile } from '../../services/carelinkStore';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
 
 export interface TopPetHeaderProps {
   pets: PetProfile[];
@@ -12,6 +13,7 @@ export interface TopPetHeaderProps {
   hapticEnabled: boolean;
   onToggleHaptic: () => void;
   redAlertCount?: number;
+  onNotify?: (message: string, detail?: string) => void;
 }
 
 interface RouteHeaderMeta {
@@ -68,11 +70,49 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
   hapticEnabled,
   onToggleHaptic,
   redAlertCount = 0,
+  onNotify,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { canInstall, isStandalone, isIosSafari, promptInstall } = usePwaInstall();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const headerInnerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent): void => {
+      if (!headerInnerRef.current?.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dropdownOpen]);
+
+  const showInstallBtn = !isStandalone && (canInstall || isIosSafari);
+
+  const handleInstallClick = (): void => {
+    void promptInstall().then((outcome) => {
+      if (outcome === 'accepted') {
+        onNotify?.('PetPulse AI 已加入桌面／主畫面', '現在可從應用程式清單直接啟動全螢幕原生體驗');
+      } else if (outcome === 'ios-guide') {
+        onNotify?.(
+          '加入主畫面安裝 PetPulse AI',
+          '請點擊瀏覽器下方「分享 ⎋」按鈕 → 選擇「加入主畫面」即可像原生 App 般使用'
+        );
+      }
+    });
+  };
 
   const path = location.pathname;
   const meta = getHeaderMeta(path);
@@ -141,6 +181,16 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             <span className="status-chip status-chip--red mono-val">{redAlertCount}</span>
           )}
         </Link>
+        {showInstallBtn && (
+          <button
+            type="button"
+            className="desktop-mode-link pwa-install-pill"
+            onClick={handleInstallClick}
+            aria-label="安裝 PetPulse AI 應用程式"
+          >
+            📲 安裝 App
+          </button>
+        )}
         {isAuthenticated ? (
           <button
             type="button"
@@ -163,7 +213,7 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
 
       {!isLoginRoute && !isAdminRoute && (
         <header className="stitch-top-header">
-          <div className="stitch-top-header__inner">
+          <div ref={headerInnerRef} className="stitch-top-header__inner">
             <div className="stitch-header-left">
               {meta.isFgsStack ? (
                 <button
@@ -216,6 +266,16 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             </div>
 
             <div className="stitch-header-right">
+              {showInstallBtn && (
+                <button
+                  type="button"
+                  className="pwa-install-pill"
+                  onClick={handleInstallClick}
+                  aria-label="安裝 PetPulse AI 應用程式"
+                >
+                  ＋安裝
+                </button>
+              )}
               {meta.isFgsStack ? (
                 <button
                   type="button"

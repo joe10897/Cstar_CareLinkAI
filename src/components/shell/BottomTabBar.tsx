@@ -7,6 +7,20 @@ export interface BottomTabBarProps {
   onTriggerTap?: () => void;
 }
 
+const PREFETCHERS: Record<string, () => Promise<unknown>> = {
+  '/app/fgs-scan': () => import('../../pages/FGSScannerPage'),
+  '/app/chat': () => import('../../pages/AIChatTriagePage'),
+  '/app/trends': () => import('../../pages/TrendsBloodPage'),
+  '/app/sitters': () => import('../../pages/SitterHandoverPage'),
+};
+
+function prefetchTab(route: string): void {
+  const load = PREFETCHERS[route];
+  if (load) {
+    void load().catch(() => undefined);
+  }
+}
+
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
   const location = useLocation();
   const path = location.pathname;
@@ -17,9 +31,19 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
   const isTrends = path.startsWith('/app/trends') || path.startsWith('/app/blood-test');
   const isSitters = path.startsWith('/app/sitters') || path.startsWith('/app/sitter') || path.startsWith('/app/clinics');
 
+  const activeIndex = isHome ? 0 : isFgs ? 1 : isChat ? 2 : isTrends ? 3 : isSitters ? 4 : -1;
+
   return (
     <nav className="bottom-tab-bar" aria-label="飼主端五大核心導覽列">
       <div className="bottom-tab-bar__inner">
+        {activeIndex >= 0 && (
+          <div
+            className="bottom-tab-indicator"
+            style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
+            aria-hidden="true"
+          />
+        )}
+
         <Link
           to="/app/home"
           className={isHome ? 'bottom-tab-link is-active' : 'bottom-tab-link'}
@@ -36,6 +60,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
           to="/app/fgs-scan"
           className={isFgs ? 'bottom-tab-link is-active' : 'bottom-tab-link'}
           onClick={onTriggerTap}
+          onPointerEnter={() => prefetchTab('/app/fgs-scan')}
+          onTouchStart={() => prefetchTab('/app/fgs-scan')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 7V5a2 2 0 0 1 2-2h2" />
@@ -53,6 +79,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
           to="/app/chat"
           className={isChat ? 'bottom-tab-link is-active' : 'bottom-tab-link'}
           onClick={onTriggerTap}
+          onPointerEnter={() => prefetchTab('/app/chat')}
+          onTouchStart={() => prefetchTab('/app/chat')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
@@ -64,6 +92,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
           to="/app/trends"
           className={isTrends ? 'bottom-tab-link is-active' : 'bottom-tab-link'}
           onClick={onTriggerTap}
+          onPointerEnter={() => prefetchTab('/app/trends')}
+          onTouchStart={() => prefetchTab('/app/trends')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 3v18h18" />
@@ -76,6 +106,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
           to="/app/sitters"
           className={isSitters ? 'bottom-tab-link is-active' : 'bottom-tab-link'}
           onClick={onTriggerTap}
+          onPointerEnter={() => prefetchTab('/app/sitters')}
+          onTouchStart={() => prefetchTab('/app/sitters')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 13c2.5 0 4.5 1.8 4.5 4.2 0 1.4-1 2.3-2.4 2.3h-4.2C8.5 19.5 7.5 18.6 7.5 17.2 7.5 14.8 9.5 13 12 13Z" />

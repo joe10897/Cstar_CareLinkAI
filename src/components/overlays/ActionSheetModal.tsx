@@ -1,7 +1,8 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
-import React from 'react';
+import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 
 export interface ActionSheetModalProps {
   open: boolean;
@@ -21,12 +22,33 @@ export const ActionSheetModal: React.FC<ActionSheetModalProps> = ({
   onCreateEmergencyReferral,
 }) => {
   const navigate = useNavigate();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { dragY, isDragging } = useSwipeSheet(open, onClose, panelRef);
 
   if (!open) return null;
 
+  const backdropStyle =
+    dragY > 0
+      ? { backgroundColor: `rgba(24, 24, 27, ${Math.max(0.08, 0.48 * (1 - dragY / 360))})` }
+      : undefined;
+
+  const panelStyle =
+    dragY > 0 || isDragging
+      ? { transform: `translate3d(0, ${dragY}px, 0)`, transition: 'none' }
+      : undefined;
+
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="多模態就診分流助手">
-      <div className="sheet-panel">
+    <div
+      className="sheet-backdrop"
+      style={backdropStyle}
+      role="dialog"
+      aria-modal="true"
+      aria-label="多模態就診分流助手"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div ref={panelRef} className="sheet-panel" style={panelStyle}>
         <div className="sheet-handle" aria-hidden="true" />
 
         <div className="section-header">

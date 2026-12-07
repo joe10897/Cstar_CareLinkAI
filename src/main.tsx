@@ -13,3 +13,11 @@ if (rootEl) {
     </React.StrictMode>
   );
 }
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      // Service worker registration is progressive; ignore errors in unsupported contexts.
+    });
+  });
+}
