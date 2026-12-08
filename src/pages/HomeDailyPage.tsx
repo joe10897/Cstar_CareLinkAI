@@ -11,6 +11,10 @@ import {
 import { useR2Upload } from '../hooks/useR2Upload';
 import { BottomSheetDrawer } from '../components/overlays/BottomSheetDrawer';
 import { ActionSheetModal } from '../components/overlays/ActionSheetModal';
+import {
+  HydrationMeterBar,
+  useAnimatedNumber,
+} from '../components/widgets/HydrationMeterBar';
 import { useAuth } from '../contexts/AuthContext';
 
 export interface HomeDailyPageProps {
@@ -87,6 +91,7 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
   const [subqDrawerOpen, setSubqDrawerOpen] = useState(false);
   const [actionSheetOpen, setActionSheetOpen] = useState(false);
   const [uploadedMemoThumb, setUploadedMemoThumb] = useState<string | null>(null);
+  const [waterBounceSeq, setWaterBounceSeq] = useState<number>(0);
 
   useEffect(() => {
     setCareLog(carelinkStore.getDailyCareLog(selectedPet.id));
@@ -125,6 +130,7 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
 
   const handleAddWater = (amountMl: number): void => {
     onTriggerTap();
+    setWaterBounceSeq((s) => s + 1);
     const nextWater = Math.min(400, careLog.water_ml + amountMl);
     updateLog({ water_ml: nextWater });
     setBannerVisible(true);
@@ -170,10 +176,12 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
     }
   };
 
+  const animatedWaterMl = useAnimatedNumber(careLog.water_ml, 480);
   const waterRatioPct = Math.min(
     100,
     Math.round((careLog.water_ml / Math.max(1, careLog.water_target_ml)) * 100)
   );
+  const waterGoalMet = careLog.water_ml >= careLog.water_target_ml;
 
   const appetiteLabel =
     careLog.appetite === 'normal' ? '正常' : careLog.appetite === 'half' ? '減半' : '拒食';
@@ -354,42 +362,51 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
 
       {/* 3. Side-by-Side 2-Col Water + Appetite Bento */}
       <section className="stitch-bento-2col" aria-label="飲水與食慾日常快記">
-        <div className="stitch-bento-tile">
+        <div
+          className={`stitch-bento-tile stitch-bento-tile--water ${
+            waterGoalMet ? 'is-goal-met' : ''
+          }`}
+        >
           <div className="stitch-bento-head">
             <span className="stitch-bento-label">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-water)" strokeWidth="2.2" aria-hidden="true">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-              </svg>
+              <span
+                key={waterBounceSeq}
+                className={waterBounceSeq > 0 ? 'water-drop-icon is-bouncing' : 'water-drop-icon'}
+                aria-hidden="true"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill={waterGoalMet ? 'rgba(14, 165, 233, 0.28)' : 'rgba(2, 132, 199, 0.14)'}
+                  stroke="var(--color-water)"
+                  strokeWidth="2.2"
+                >
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                </svg>
+              </span>
               飲水進度
             </span>
-            <span className="stitch-bento-val mono-val">{careLog.water_ml} ml</span>
+            <span className="stitch-bento-val stitch-bento-val--water mono-val">
+              {animatedWaterMl} ml
+            </span>
           </div>
 
           <div className="stitch-water-progress-wrap">
-            <div
-              className="stitch-slim-track"
-              role="progressbar"
-              aria-valuenow={careLog.water_ml}
-              aria-valuemin={0}
-              aria-valuemax={careLog.water_target_ml}
-              aria-label={`今日飲水進度 ${waterRatioPct}%`}
-            >
-              <div className="stitch-slim-fill" style={{ width: `${waterRatioPct}%` }}>
-                <span className="stitch-slim-tip" aria-hidden="true" />
-              </div>
-            </div>
-            <div className="stitch-scale-row mono-val">
-              <span>0</span>
-              <span>目標 {careLog.water_target_ml}ml</span>
-            </div>
+            <HydrationMeterBar
+              waterMl={careLog.water_ml}
+              targetMl={careLog.water_target_ml}
+              resetKey={selectedPet.id}
+              ariaLabel={`今日飲水進度 ${waterRatioPct}%`}
+            />
           </div>
 
           <button
             type="button"
-            className="stitch-quick-add"
+            className="stitch-quick-add stitch-quick-add--water"
             onClick={() => handleAddWater(50)}
           >
-            + 快捷 +50ml
+            💧 + 快捷 +50ml
           </button>
         </div>
 

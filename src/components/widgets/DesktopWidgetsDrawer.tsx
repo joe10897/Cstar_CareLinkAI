@@ -2,6 +2,7 @@
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BottomSheetDrawer } from '../overlays/BottomSheetDrawer';
+import { HydrationMeterBar, useAnimatedNumber } from './HydrationMeterBar';
 import type { DailyCareLog, PetProfile } from '../../services/carelinkStore';
 
 interface DocumentPipApi {
@@ -39,6 +40,7 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
 }) => {
   const pipWindowRef = useRef<Window | null>(null);
   const [pipOpen, setPipOpen] = useState(false);
+  const animatedWaterMl = useAnimatedNumber(careLog.water_ml, 480);
 
   const waterPct = Math.min(
     100,
@@ -61,7 +63,12 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
       const fgsEl = doc.getElementById('pp-pip-fgs');
       const nameEl = doc.getElementById('pp-pip-name');
       if (pctEl) pctEl.textContent = `${waterPct}%`;
-      if (barEl) barEl.style.width = `${waterPct}%`;
+      if (barEl) {
+        barEl.style.width = `${waterPct}%`;
+        barEl.classList.remove('is-surging');
+        void barEl.offsetWidth;
+        barEl.classList.add('is-surging');
+      }
       if (valEl) valEl.textContent = `${careLog.water_ml} / ${careLog.water_target_ml} ml`;
       if (fgsEl) fgsEl.textContent = `FGS ${fgsBadgeLabel}`;
       if (nameEl) nameEl.textContent = `${selectedPet.short_name || selectedPet.name} · 桌面小工具`;
@@ -111,8 +118,11 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
           .badge { background: rgba(77,235,169,0.16); color: #4DEBA9; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
           .card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 10px 12px; }
           .row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
-          .track { width: 100%; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
-          .fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #38BDF8, #4DEBA9); transition: width 0.25s ease; }
+          .track { width: 100%; height: 10px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+          .fill { position: relative; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0284C7, #38BDF8, #4DEBA9); overflow: hidden; transition: width 0.68s cubic-bezier(0.22, 1, 0.36, 1); }
+          .fill::after { content: ''; position: absolute; inset: 0; width: 200%; background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.28) 25%, transparent 50%, rgba(255,255,255,0.24) 75%, transparent 100%); animation: ppWave 2.4s linear infinite; }
+          .fill.is-surging { box-shadow: 0 0 12px rgba(77,235,169,0.55); }
+          @keyframes ppWave { from { transform: translateX(-50%); } to { transform: translateX(0%); } }
           .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
           button { cursor: pointer; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 700; }
           .btn-water { background: rgba(56,189,248,0.18); color: #BAE6FD; border: 1px solid rgba(56,189,248,0.35); }
@@ -190,17 +200,18 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
 
           <div className="desktop-widget-card__meter">
             <div className="stitch-pet-row" style={{ fontSize: '12px' }}>
-              <span>今日飲水目標進度 ({waterPct}%)</span>
+              <span>今日飲水目標進度</span>
               <strong className="mono-val">
-                {careLog.water_ml} / {careLog.water_target_ml} ml
+                {animatedWaterMl} / {careLog.water_target_ml} ml
               </strong>
             </div>
-            <div className="desktop-widget-card__track">
-              <div
-                className="desktop-widget-card__fill"
-                style={{ width: `${waterPct}%` }}
-              />
-            </div>
+            <HydrationMeterBar
+              waterMl={careLog.water_ml}
+              targetMl={careLog.water_target_ml}
+              resetKey={selectedPet.id}
+              variant="dark"
+              ariaLabel={`桌面小工具飲水進度 ${waterPct}%`}
+            />
           </div>
 
           <div className="split-grid-2">

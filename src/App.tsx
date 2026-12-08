@@ -24,6 +24,10 @@ import { useRealtimeReferrals } from './hooks/useRealtimeReferrals';
 import { useSwipeTabs } from './hooks/useSwipeTabs';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { DesktopWidgetsDrawer } from './components/widgets/DesktopWidgetsDrawer';
+import {
+  HydrationMeterBar,
+  useAnimatedNumber,
+} from './components/widgets/HydrationMeterBar';
 import { syncDesktopWidgetState } from './utils/widgetSync';
 
 const FGSScannerPage = lazy(() =>
@@ -143,6 +147,7 @@ const AppLayout: React.FC = () => {
 
   const selectedPet = pets.find((p) => p.id === selectedPetId) || pets[0];
   const currentCareLog = carelinkStore.getDailyCareLog(selectedPet.id);
+  const animatedMiniWaterMl = useAnimatedNumber(currentCareLog.water_ml, 480);
   const latestFgsRecord =
     carelinkStore.getFGSRecords().find((r) => r.pet_id === selectedPet.id) ||
     carelinkStore.getFGSRecords()[0];
@@ -611,19 +616,16 @@ const AppLayout: React.FC = () => {
             </button>
           </div>
           <div className="floating-mini-widget__meta mono-val">
-            飲水 {currentCareLog.water_ml} / {currentCareLog.water_target_ml} ml
+            飲水 {animatedMiniWaterMl} / {currentCareLog.water_target_ml} ml
           </div>
-          <div className="desktop-widget-card__track">
-            <div
-              className="desktop-widget-card__fill"
-              style={{
-                width: `${Math.min(
-                  100,
-                  Math.round((currentCareLog.water_ml / Math.max(1, currentCareLog.water_target_ml)) * 100)
-                )}%`,
-              }}
-            />
-          </div>
+          <HydrationMeterBar
+            waterMl={currentCareLog.water_ml}
+            targetMl={currentCareLog.water_target_ml}
+            resetKey={selectedPet.id}
+            variant="dark"
+            compact
+            showScale={false}
+          />
           <div className="floating-mini-widget__actions">
             <button
               type="button"

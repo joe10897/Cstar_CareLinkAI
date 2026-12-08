@@ -2843,6 +2843,334 @@ textarea.input-field {
   color: #051611;
 }
 
+/* ===========================
+   Hydration Liquid Animations
+   =========================== */
+@keyframes hydrationWaveFlow {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes hydrationBubblesDrift {
+  0% {
+    background-position: 0% 80%, 25% 110%, 60% 95%, 85% 105%;
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    background-position: 18% -30%, 42% -10%, 78% -25%, 100% -15%;
+    opacity: 0.45;
+  }
+}
+
+@keyframes hydrationSurgeSweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+@keyframes hydrationDeltaFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.84);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.95);
+  }
+}
+
+@keyframes hydrationMeniscusPulse {
+  0%,
+  100% {
+    transform: translateY(-50%) scale(0.92);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(-50%) scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes hydrationGoalPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(14, 165, 233, 0.55);
+  }
+}
+
+@keyframes waterDropBob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-3px) scale(1.16);
+  }
+  65% {
+    transform: translateY(1px) scale(0.96);
+  }
+}
+
+@keyframes waterBarRise {
+  0% {
+    transform: scaleY(0.08);
+    opacity: 0.3;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes waterTodayPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(14, 165, 233, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(14, 165, 233, 0.55));
+  }
+}
+
+.hydration-meter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hydration-meter__delta {
+  position: absolute;
+  right: 0;
+  top: -22px;
+  z-index: 4;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-water-bg);
+  color: var(--color-water);
+  border: 1px solid rgba(2, 132, 199, 0.3);
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.18);
+  animation: hydrationDeltaFloat 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hydration-meter--dark .hydration-meter__delta {
+  background: rgba(14, 165, 233, 0.24);
+  color: #BAE6FD;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.hydration-meter__track {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #E6EFF4 0%, #F0F6FA 100%);
+  box-shadow: inset 0 1px 2px rgba(3, 105, 161, 0.14);
+  overflow: hidden;
+}
+
+.hydration-meter--dark .hydration-meter__track {
+  height: 11px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.hydration-meter--compact .hydration-meter__track {
+  height: 8px;
+}
+
+.hydration-meter__fill {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #0369A1 0%, #0284C7 52%, #38BDF8 100%);
+  transition:
+    width 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.hydration-meter.is-goal-met .hydration-meter__fill {
+  background: linear-gradient(90deg, #0284C7 0%, #0EA5E9 45%, #10B981 100%);
+  animation: hydrationGoalPulse 2.8s ease-in-out infinite;
+}
+
+.hydration-meter__wave {
+  position: absolute;
+  inset: 0;
+  width: 200%;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.26) 22%,
+    rgba(255, 255, 255, 0.04) 44%,
+    rgba(255, 255, 255, 0.24) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: hydrationWaveFlow 2.6s linear infinite;
+}
+
+.hydration-meter__bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.72) 1.2px, transparent 1.6px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.68) 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.5) 0.9px, transparent 1.3px);
+  background-size: 28px 14px, 22px 14px, 34px 14px, 18px 14px;
+  background-repeat: repeat-x;
+  animation: hydrationBubblesDrift 3.4s linear infinite;
+}
+
+.hydration-meter__surge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.78) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: hydrationSurgeSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hydration-meter__meniscus {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.95);
+  animation: hydrationMeniscusPulse 1.8s ease-in-out infinite;
+}
+
+.hydration-meter--compact .hydration-meter__meniscus {
+  width: 4px;
+  height: 4px;
+  right: 2px;
+}
+
+.hydration-meter__scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hydration-meter__pct {
+  font-weight: 700;
+  color: var(--color-water);
+}
+
+.hydration-meter--dark .hydration-meter__pct {
+  color: #7DD3FC;
+}
+
+.hydration-meter__pct.is-goal-met {
+  color: var(--color-status-safe);
+}
+
+.hydration-meter--dark .hydration-meter__pct.is-goal-met {
+  color: #4DEBA9;
+}
+
+.stitch-bento-tile--water {
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.stitch-bento-tile--water.is-goal-met {
+  border-color: rgba(14, 165, 233, 0.42);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.08);
+}
+
+.stitch-bento-val--water {
+  color: var(--color-water);
+  transition: color 0.3s ease;
+}
+
+.stitch-bento-tile--water.is-goal-met .stitch-bento-val--water {
+  color: var(--color-status-safe);
+}
+
+.water-drop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center;
+}
+
+.water-drop-icon.is-bouncing {
+  animation: waterDropBob 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stitch-quick-add--water {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.stitch-quick-add--water:hover {
+  background-color: var(--color-water-bg);
+  border-color: rgba(2, 132, 199, 0.28);
+  color: var(--color-water);
+}
+
+.stitch-quick-add--water:active {
+  transform: scale(0.96);
+}
+
+.trends-water-bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: waterBarRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    height 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    y 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    fill 0.35s ease;
+}
+
+.trends-water-bar--today {
+  animation:
+    waterBarRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    waterTodayPulse 2.6s ease-in-out 0.7s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

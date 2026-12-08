@@ -13,6 +13,7 @@ import {
 } from '../services/carelinkStore';
 import { apiClient, type BloodOcrAiResponse } from '../services/apiClient';
 import { useR2Upload } from '../hooks/useR2Upload';
+import { useAnimatedNumber } from '../components/widgets/HydrationMeterBar';
 
 export interface TrendsBloodPageProps {
   selectedPet: PetProfile;
@@ -222,6 +223,7 @@ export const TrendsBloodPage: React.FC<TrendsBloodPageProps> = ({
     .join(' ');
 
   const waterBars = [210, 225, 200, 195, 220, 198, 190, 185, 178, 172, 165, dailyCare.water_ml];
+  const animatedDailyWaterMl = useAnimatedNumber(dailyCare.water_ml, 520);
 
   return (
     <>
@@ -291,7 +293,7 @@ export const TrendsBloodPage: React.FC<TrendsBloodPageProps> = ({
           <span className="stitch-kpi-mini__label">今日飲水量</span>
           <div>
             <span className="stitch-kpi-mini__num mono-val" style={{ color: 'var(--color-water)' }}>
-              {dailyCare.water_ml}
+              {animatedDailyWaterMl}
             </span>{' '}
             <span className="brand-subtitle">ml</span>
           </div>
@@ -370,7 +372,7 @@ export const TrendsBloodPage: React.FC<TrendsBloodPageProps> = ({
         <div className="stitch-chart-box">
           <div className="stitch-scale-row" style={{ marginBottom: '4px' }}>
             <span>對照軌：每日飲水量 (ml) 與 體重 ({dailyCare.weight_kg.toFixed(1)} kg)</span>
-            <strong className="mono-val">{dailyCare.water_ml} ml</strong>
+            <strong className="mono-val">{animatedDailyWaterMl} ml</strong>
           </div>
           <svg
             viewBox="0 0 340 96"
@@ -387,6 +389,7 @@ export const TrendsBloodPage: React.FC<TrendsBloodPageProps> = ({
               const x = 14 + i * 27;
               const y = 90 - barH;
               const low = ml < dailyCare.water_target_ml * 0.78;
+              const isToday = i === waterBars.length - 1;
               return (
                 <rect
                   key={i}
@@ -395,8 +398,10 @@ export const TrendsBloodPage: React.FC<TrendsBloodPageProps> = ({
                   width="14"
                   height={barH}
                   rx="3"
+                  className={isToday ? 'trends-water-bar trends-water-bar--today' : 'trends-water-bar'}
+                  style={{ animationDelay: `${i * 35}ms` }}
                   fill={low ? '#B91C1C' : '#0284C7'}
-                  fillOpacity={low ? 0.72 : 0.65}
+                  fillOpacity={low ? 0.72 : isToday ? 0.92 : 0.65}
                 />
               );
             })}
