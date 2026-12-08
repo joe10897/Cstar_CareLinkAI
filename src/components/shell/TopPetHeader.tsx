@@ -14,6 +14,7 @@ export interface TopPetHeaderProps {
   onToggleHaptic: () => void;
   redAlertCount?: number;
   onNotify?: (message: string, detail?: string) => void;
+  onOpenWidgets?: () => void;
 }
 
 interface RouteHeaderMeta {
@@ -71,6 +72,7 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
   onToggleHaptic,
   redAlertCount = 0,
   onNotify,
+  onOpenWidgets,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -141,7 +143,8 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
           飼主端 App
         </Link>
         <Link
-          to="/app/fgs-scan"
+          to="/app/fgs-scan?camera=1"
+          state={{ openCameraTs: Date.now() }}
           className={path.startsWith('/app/fgs-scan') ? 'desktop-mode-link is-active' : 'desktop-mode-link'}
         >
           48 點貓臉快篩
@@ -181,6 +184,15 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             <span className="status-chip status-chip--red mono-val">{redAlertCount}</span>
           )}
         </Link>
+        {isAuthenticated && onOpenWidgets && (
+          <button
+            type="button"
+            className="desktop-mode-link"
+            onClick={onOpenWidgets}
+          >
+            🧩 桌面 Widgets
+          </button>
+        )}
         {showInstallBtn && (
           <button
             type="button"
@@ -266,6 +278,17 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             </div>
 
             <div className="stitch-header-right">
+              {isAuthenticated && onOpenWidgets && (
+                <button
+                  type="button"
+                  className="stitch-widget-trigger"
+                  onClick={onOpenWidgets}
+                  aria-label="開啟桌面 Widgets 與捷徑設定"
+                  title="桌面 Widgets 與快捷小工具"
+                >
+                  🧩
+                </button>
+              )}
               {showInstallBtn && (
                 <button
                   type="button"

@@ -2577,8 +2577,270 @@ textarea.input-field {
 .stitch-pill-toggle:active,
 .stitch-haptic-pill:active,
 .stitch-pet-trigger:active,
-.desktop-mode-link:active {
+.desktop-mode-link:active,
+.stitch-widget-trigger:active {
   transform: scale(0.96);
+}
+
+/* Header Quick Widget Trigger */
+.stitch-widget-trigger {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+
+.stitch-widget-trigger:hover {
+  background-color: var(--color-bg-mint-tint);
+}
+
+/* Live FGS Camera Viewfinder & Alignment Guide Overlay */
+.fgs-viewfinder {
+  display: flex;
+  flex-direction: column;
+  background-color: #090E12;
+}
+
+.fgs-viewfinder__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background-color: #090E12;
+}
+
+.fgs-viewfinder__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fgs-viewfinder__video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.fgs-viewfinder__video--dim {
+  opacity: 0.34;
+  filter: blur(2px);
+}
+
+.fgs-guide-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.fgs-guide-hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(13, 19, 24, 0.82);
+  border: 1px solid rgba(77, 235, 169, 0.36);
+  color: #E2F8F0;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.fgs-viewfinder__fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.fgs-viewfinder__fallback-card {
+  width: 100%;
+  max-width: 320px;
+  background: rgba(13, 20, 26, 0.90);
+  border: 1px solid rgba(77, 235, 169, 0.38);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  color: #F4F4F5;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  backdrop-filter: blur(10px);
+}
+
+.fgs-viewfinder__fallback-card strong {
+  font-size: 13.5px;
+  color: #4DEBA9;
+}
+
+.fgs-viewfinder__fallback-card p {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #D4D4D8;
+}
+
+.fgs-viewfinder__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: #13181D;
+  flex-wrap: wrap;
+}
+
+/* Desktop Widgets Preview Card & Pinned Floating Mini Widget */
+.desktop-widget-card {
+  background: linear-gradient(145deg, #162229 0%, #102B24 100%);
+  color: #F4F4F5;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(77, 235, 169, 0.32);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  box-shadow: var(--shadow-card);
+}
+
+.desktop-widget-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.desktop-widget-card__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-circle);
+  object-fit: cover;
+  border: 1.5px solid #4DEBA9;
+}
+
+.desktop-widget-card__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.desktop-widget-card__sub {
+  font-size: 11.5px;
+  color: #B9D8CE;
+}
+
+.desktop-widget-card__meter {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.desktop-widget-card__track {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.desktop-widget-card__fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38BDF8, #4DEBA9);
+  transition: width 0.25s ease;
+}
+
+.floating-mini-widget {
+  position: fixed;
+  right: 14px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  width: 238px;
+  z-index: 54;
+  border-radius: 18px;
+  background: rgba(19, 24, 29, 0.94);
+  color: #F4F4F5;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid rgba(77, 235, 169, 0.42);
+  box-shadow: var(--shadow-float);
+  animation: dropdownPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.floating-mini-widget__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.floating-mini-widget__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4DEBA9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.floating-mini-widget__close {
+  border: none;
+  background: rgba(255, 255, 255, 0.10);
+  color: #D4D4D8;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.floating-mini-widget__meta {
+  font-size: 11.5px;
+  color: #D4D4D8;
+}
+
+.floating-mini-widget__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.floating-mini-widget__btn {
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.16);
+  color: #E0F2FE;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.floating-mini-widget__btn--primary {
+  background: #4DEBA9;
+  border-color: #4DEBA9;
+  color: #051611;
 }
 
 @media (prefers-reduced-motion: reduce) {

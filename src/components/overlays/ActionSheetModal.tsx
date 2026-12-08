@@ -89,7 +89,7 @@ export const ActionSheetModal: React.FC<ActionSheetModalProps> = ({
               className="btn"
               onClick={() => {
                 onClose();
-                navigate('/app/fgs-scan');
+                navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } });
               }}
             >
               前往 48 點快篩

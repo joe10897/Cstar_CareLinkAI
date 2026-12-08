@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   carelinkStore,
   PARTNER_CLINICS,
@@ -20,6 +20,9 @@ export interface HomeDailyPageProps {
   onTriggerTap: () => void;
   onTriggerConfirm: () => void;
   onNotify: (msg: string, detail?: string) => void;
+  careLogVersion?: number;
+  onCareLogUpdated?: () => void;
+  onOpenWidgets?: () => void;
 }
 
 const BRISTOL_LABELS: Record<1 | 4 | 6 | 7, string> = {
@@ -67,10 +70,15 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
   onTriggerTap,
   onTriggerConfirm,
   onNotify,
+  careLogVersion = 0,
+  onCareLogUpdated,
+  onOpenWidgets,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, hasSubmittedSurvey } = useAuth();
   const { isUploading, uploadImageToR2 } = useR2Upload();
+  const handledQuickRef = useRef<string>('');
 
   const [careLog, setCareLog] = useState<DailyCareLog>(() =>
     carelinkStore.getDailyCareLog(selectedPet.id)
@@ -82,7 +90,26 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
 
   useEffect(() => {
     setCareLog(carelinkStore.getDailyCareLog(selectedPet.id));
-  }, [selectedPet.id]);
+  }, [selectedPet.id, careLogVersion]);
+
+  // Handle OS Desktop Widget / PWA Shortcut ?quick=water50 deep link
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('quick') === 'water50' && handledQuickRef.current !== location.search) {
+      handledQuickRef.current = location.search;
+      const latest = carelinkStore.getDailyCareLog(selectedPet.id);
+      const nextWater = Math.min(400, latest.water_ml + 50);
+      const next = { ...latest, water_ml: nextWater };
+      setCareLog(next);
+      carelinkStore.saveDailyCareLog(next);
+      onTriggerConfirm();
+      onNotify(
+        `已透過桌面捷徑記錄飲水 +50ml (${nextWater} / ${latest.water_target_ml} ml)`,
+        '已同步更新雲端健康日誌與桌面小組件'
+      );
+      navigate('/app/home', { replace: true });
+    }
+  }, [location.search, selectedPet.id, navigate, onNotify, onTriggerConfirm]);
 
   const latestFgs =
     carelinkStore.getFGSRecords().find((r) => r.pet_id === selectedPet.id) ||
@@ -92,6 +119,7 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
     const next: DailyCareLog = { ...careLog, ...patch };
     setCareLog(next);
     carelinkStore.saveDailyCareLog(next);
+    onCareLogUpdated?.();
     return next;
   };
 
@@ -289,7 +317,8 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
           </div>
 
           <Link
-            to="/app/fgs-scan"
+            to="/app/fgs-scan?camera=1"
+            state={{ openCameraTs: Date.now() }}
             className="stitch-hero-orb"
             aria-label="立即啟動貓臉 48 點相機快篩"
             onClick={onTriggerTap}
@@ -309,7 +338,12 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
             />
             <span>上次快篩：{latestScore}/10 ({fgsStatusText})</span>
           </span>
-          <Link to="/app/fgs-scan" className="stitch-hero-cta" onClick={onTriggerTap}>
+          <Link
+            to="/app/fgs-scan?camera=1"
+            state={{ openCameraTs: Date.now() }}
+            className="stitch-hero-cta"
+            onClick={onTriggerTap}
+          >
             <span>立即評估</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
@@ -628,6 +662,25 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
           </div>
         </details>
       </section>
+
+      {onOpenWidgets && (
+        <section className="stitch-card" aria-label="桌面健康小組件快速設定" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 700 }}>🧩 桌面健康小工具 (Desktop Widgets)</div>
+            <div className="brand-subtitle">釘選懸浮迷你小窗、Win11 資訊卡與長按一鍵開相機</div>
+          </div>
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            onClick={() => {
+              onTriggerTap();
+              onOpenWidgets();
+            }}
+          >
+            加入桌面
+          </button>
+        </section>
+      )}
 
       <BottomSheetDrawer
         open={subqDrawerOpen}

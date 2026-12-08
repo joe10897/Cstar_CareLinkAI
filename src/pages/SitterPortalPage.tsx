@@ -187,7 +187,7 @@ export const SitterPortalPage: React.FC<SitterPortalPageProps> = ({
           className="btn btn--primary btn--lg"
           onClick={() => {
             onTriggerConfirm();
-            navigate('/app/fgs-scan');
+            navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } });
           }}
         >
           開啟執勤打卡室

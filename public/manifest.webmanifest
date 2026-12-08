@@ -31,5 +31,75 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "相機快篩 (含拍照輔助線)",
+      "short_name": "貓臉快篩",
+      "description": "直接開啟相機與 48 點拍照對位輔助線",
+      "url": "/app/fgs-scan?camera=1&source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "飲水 +50ml 快記",
+      "short_name": "+50ml 飲水",
+      "description": "立即為目前毛孩加記 50ml 飲水量",
+      "url": "/app/home?quick=water50&source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AI 智慧問診分流",
+      "short_name": "AI 問診",
+      "description": "開啟 AI 多模態分流問診室",
+      "url": "/app/chat?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "數據追蹤與血檢 OCR",
+      "short_name": "數據追蹤",
+      "description": "檢視飲水趨勢與血檢 CREA/SDMA",
+      "url": "/app/trends?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "widgets": [
+    {
+      "name": "PetPulse 每日照護速覽",
+      "short_name": "毛孩照護速覽",
+      "description": "在桌面小工具看板即時查看今日飲水進度、FGS 疼痛狀態並一鍵打卡",
+      "tag": "petpulse-care-summary",
+      "template": "petpulse-care-template",
+      "ms_ac_template": "/widgets/care-summary-template.json",
+      "data": "/widgets/care-summary-data.json",
+      "update": 300,
+      "auth": false,
+      "multiple": false,
+      "screenshots": [
+        {
+          "src": "/icons/icon-512.png",
+          "sizes": "512x512",
+          "label": "PetPulse 每日照護速覽桌面小工具"
+        }
+      ]
+    },
+    {
+      "name": "AI 貓臉 48 點快篩相機捷徑",
+      "short_name": "貓臉相機快篩",
+      "description": "一鍵啟動貓臉疼痛視覺快篩相機與拍照輔助線",
+      "tag": "petpulse-fgs-quick",
+      "template": "petpulse-fgs-template",
+      "ms_ac_template": "/widgets/fgs-quick-template.json",
+      "data": "/widgets/fgs-quick-data.json",
+      "update": 900,
+      "auth": false,
+      "multiple": false,
+      "screenshots": [
+        {
+          "src": "/icons/icon-512.png",
+          "sizes": "512x512",
+          "label": "AI 貓臉快篩桌面小工具"
+        }
+      ]
+    }
   ]
 }

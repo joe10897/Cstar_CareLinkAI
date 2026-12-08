@@ -341,7 +341,7 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
         <button
           type="button"
           className="btn btn--primary"
-          onClick={() => navigate('/app/fgs-scan')}
+          onClick={() => navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } })}
         >
           拍攝或更新 0 分健康基準照
         </button>

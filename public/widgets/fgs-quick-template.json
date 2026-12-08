@@ -1,0 +1,27 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "PetPulse AI · 貓臉 48 點快篩",
+      "weight": "Bolder",
+      "size": "Medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "上次評估：${petName} FGS ${fgsScore}/10 (${fgsStatusText})",
+      "isSubtle": true,
+      "wrap": true,
+      "spacing": "Small"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "📷 立即打開相機 + 輔助線",
+      "verb": "openCameraFgs"
+    }
+  ]
+}

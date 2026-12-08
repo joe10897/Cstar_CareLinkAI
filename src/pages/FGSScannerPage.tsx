@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
-import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   FGSAnnotationCanvas,
   type CanvasThemeMode,
@@ -62,6 +62,7 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
   onNotify,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { uploadImageToR2 } = useR2Upload();
 
   const [themeMode, setThemeMode] = useState<CanvasThemeMode>('darkroom');
@@ -94,7 +95,12 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
   const [isRunningInference, setIsRunningInference] = useState<boolean>(false);
   const [hasManualEdit, setHasManualEdit] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [cameraActive, setCameraActive] = useState<boolean>(false);
+  const [cameraStatus, setCameraStatus] = useState<'idle' | 'starting' | 'streaming' | 'fallback'>('idle');
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [guideVisible, setGuideVisible] = useState<boolean>(true);
+  const lastCameraTriggerRef = useRef<string>('');
 
   const geoEval = calculateFGSGeometryAndScores(landmarks, selectedPet.baseline_metrics);
 
@@ -226,51 +232,136 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
     }
   };
 
+  const stopCameraStream = useCallback((): void => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  const startLiveCamera = useCallback(
+    async (mode: 'environment' | 'user' = facingMode): Promise<void> => {
+      stopCameraStream();
+      setCameraActive(true);
+      setCameraStatus('starting');
+
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        setCameraStatus('fallback');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: mode },
+            width: { ideal: 960 },
+            height: { ideal: 1200 },
+          },
+          audio: false,
+        });
+        streamRef.current = stream;
+        setCameraStatus('streaming');
+        window.setTimeout(() => {
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            void videoRef.current.play().catch(() => undefined);
+          }
+        }, 40);
+      } catch {
+        setCameraStatus('fallback');
+      }
+    },
+    [facingMode, stopCameraStream]
+  );
+
+  // Stop webcam automatically on unmount
+  useEffect(() => {
+    return () => {
+      stopCameraStream();
+    };
+  }, [stopCameraStream]);
+
+  // Auto-open live camera + guide lines whenever entered with ?camera=1 or openCameraTs state
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const wantsCamera = params.get('camera') === '1';
+    const stateObj = location.state as { openCamera?: boolean; openCameraTs?: number } | null;
+    const triggerKey = wantsCamera
+      ? `q:${location.search}:${stateObj?.openCameraTs ?? ''}`
+      : stateObj?.openCamera || stateObj?.openCameraTs
+      ? `s:${stateObj?.openCameraTs ?? '1'}`
+      : '';
+
+    if (triggerKey && triggerKey !== lastCameraTriggerRef.current) {
+      lastCameraTriggerRef.current = triggerKey;
+      void startLiveCamera(facingMode);
+    }
+  }, [location.search, location.state, facingMode, startLiveCamera]);
+
   const handleToggleCamera = async (): Promise<void> => {
     onTriggerTap?.();
     if (cameraActive) {
-      const stream = videoRef.current?.srcObject as MediaStream | null;
-      stream?.getTracks().forEach((t) => t.stop());
+      stopCameraStream();
       setCameraActive(false);
+      setCameraStatus('idle');
       return;
     }
+    await startLiveCamera(facingMode);
+  };
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: 720, height: 720 },
-        audio: false,
-      });
-      setCameraActive(true);
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      }, 60);
-    } catch {
-      onNotify?.(
-        '瀏覽器未授予相機權限',
-        '可直接點選「上傳實拍相片」進行真實 AI 視覺辨識'
-      );
+  const handleFlipCamera = async (): Promise<void> => {
+    onTriggerTap?.();
+    const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(nextMode);
+    if (cameraActive) {
+      await startLiveCamera(nextMode);
     }
   };
 
   const handleCaptureCameraFrame = async (): Promise<void> => {
     if (!videoRef.current) return;
+    onTriggerTap?.();
     const video = videoRef.current;
+    const vw = video.videoWidth || 720;
+    const vh = video.videoHeight || 900;
+    const targetW = 720;
+    const targetH = 900;
+    const targetAspect = targetW / targetH;
+    const srcAspect = vw / vh;
+
+    let sx = 0;
+    let sy = 0;
+    let sw = vw;
+    let sh = vh;
+    if (srcAspect > targetAspect) {
+      sw = Math.round(vh * targetAspect);
+      sx = Math.round((vw - sw) / 2);
+    } else {
+      sh = Math.round(vw / targetAspect);
+      sy = Math.round((vh - sh) / 2);
+    }
+
     const canvas = document.createElement('canvas');
-    canvas.width = 720;
-    canvas.height = 720;
+    canvas.width = targetW;
+    canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.drawImage(video, 0, 0, 720, 720);
-    const frameUrl = canvas.toDataURL('image/jpeg', 0.85);
+    if (facingMode === 'user') {
+      ctx.translate(targetW, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+    const frameUrl = canvas.toDataURL('image/jpeg', 0.86);
     setImageUrl(frameUrl);
     setImageDataUrlForAi(frameUrl);
 
-    const stream = video.srcObject as MediaStream | null;
-    stream?.getTracks().forEach((t) => t.stop());
+    stopCameraStream();
     setCameraActive(false);
+    setCameraStatus('idle');
 
     let cloudKey = `fgs-scan/${selectedPet.id}/camera-${Date.now()}.jpg`;
     try {
@@ -495,22 +586,155 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
           </div>
 
           {cameraActive ? (
-            <div>
-              <video
-                ref={videoRef}
-                poster={imageUrl}
-                muted
-                playsInline
-                style={{ width: '100%', display: 'block', aspectRatio: '4 / 5', objectFit: 'cover' }}
-              />
-              <div style={{ padding: '12px', display: 'flex', justifyContent: 'center' }}>
+            <div className="fgs-viewfinder" data-no-swipe="true">
+              <div className="fgs-viewfinder__stage">
+                {cameraStatus === 'streaming' ? (
+                  <video
+                    ref={videoRef}
+                    muted
+                    playsInline
+                    autoPlay
+                    className={
+                      facingMode === 'user'
+                        ? 'fgs-viewfinder__video is-mirrored'
+                        : 'fgs-viewfinder__video'
+                    }
+                  />
+                ) : (
+                  <img
+                    src={imageUrl}
+                    alt="相機等待授權預覽"
+                    className="fgs-viewfinder__video fgs-viewfinder__video--dim"
+                  />
+                )}
+
+                {guideVisible && (
+                  <svg
+                    className="fgs-guide-svg"
+                    viewBox="0 0 400 500"
+                    preserveAspectRatio="xMidYMid slice"
+                    aria-hidden="true"
+                  >
+                    {/* Subtle Rule-of-Thirds Grid */}
+                    <line x1="133" y1="24" x2="133" y2="476" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="4 6" />
+                    <line x1="267" y1="24" x2="267" y2="476" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="4 6" />
+                    <line x1="24" y1="167" x2="376" y2="167" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="4 6" />
+                    <line x1="24" y1="333" x2="376" y2="333" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="4 6" />
+
+                    {/* Outer Framing Safe Corner Brackets */}
+                    <path d="M 36 74 L 36 38 L 72 38" fill="none" stroke="#4DEBA9" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M 328 38 L 364 38 L 364 74" fill="none" stroke="#4DEBA9" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M 36 410 L 36 446 L 72 446" fill="none" stroke="#4DEBA9" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M 328 446 L 364 446 L 364 410" fill="none" stroke="#4DEBA9" strokeWidth="3" strokeLinecap="round" />
+
+                    {/* Symmetrical Bilateral Ear Tip Alignment Arcs (Violet P1-P10) */}
+                    <path d="M 76 168 L 96 92 L 154 140" fill="none" stroke="#A78BFA" strokeWidth="2.4" strokeDasharray="6 4" strokeLinecap="round" />
+                    <path d="M 246 140 L 304 92 L 324 168" fill="none" stroke="#A78BFA" strokeWidth="2.4" strokeDasharray="6 4" strokeLinecap="round" />
+                    <text x="86" y="82" fill="#DDD6FE" fontSize="11" fontWeight="700">左耳尖區</text>
+                    <text x="272" y="82" fill="#DDD6FE" fontSize="11" fontWeight="700">右耳尖區</text>
+
+                    {/* Eye Horizontal Calibration Line & Target Reticles (Cyan D_base) */}
+                    <line x1="78" y1="226" x2="322" y2="226" stroke="rgba(56,189,248,0.8)" strokeWidth="1.6" strokeDasharray="5 4" />
+                    <circle cx="144" cy="226" r="24" fill="none" stroke="#38BDF8" strokeWidth="2.2" />
+                    <circle cx="144" cy="226" r="4" fill="#38BDF8" />
+                    <circle cx="256" cy="226" r="24" fill="none" stroke="#38BDF8" strokeWidth="2.2" />
+                    <circle cx="256" cy="226" r="4" fill="#38BDF8" />
+                    <text x="200" y="216" textAnchor="middle" fill="#BAE6FD" fontSize="10.5" fontWeight="700">雙眼水平基線 (D_base)</text>
+
+                    {/* Center Nasal Vertical Line & Muzzle/Whisker Guide */}
+                    <line x1="200" y1="138" x2="200" y2="365" stroke="rgba(251,191,36,0.75)" strokeWidth="1.4" strokeDasharray="4 4" />
+                    <path d="M 164 294 Q 200 342 236 294" fill="none" stroke="#FBBF24" strokeWidth="2" strokeDasharray="5 3" />
+                    <ellipse cx="200" cy="306" rx="88" ry="44" fill="none" stroke="rgba(52,211,153,0.55)" strokeWidth="1.5" strokeDasharray="4 5" />
+                  </svg>
+                )}
+
+                {cameraStatus === 'fallback' && (
+                  <div className="fgs-viewfinder__fallback">
+                    <div className="fgs-viewfinder__fallback-card">
+                      <strong>鏡頭待開啟或裝置無即時視訊</strong>
+                      <p>可使用原生手機相機對齊輔助線直接拍攝，或重試即時瀏覽器鏡頭</p>
+                      <div className="pet-pill-group" style={{ justifyContent: 'center' }}>
+                        <label className="btn btn--primary btn--sm" style={{ cursor: 'pointer' }}>
+                          <span>📸 呼叫系統相機拍攝</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            hidden
+                            disabled={isRunningInference}
+                            onChange={(e) => {
+                              stopCameraStream();
+                              setCameraActive(false);
+                              setCameraStatus('idle');
+                              void handleFileUpload(e);
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="btn btn--sm"
+                          onClick={() => void startLiveCamera(facingMode)}
+                        >
+                          🔄 重試鏡頭
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="fgs-guide-hint mono-val">
+                  {cameraStatus === 'starting'
+                    ? '正在啟動相機與對位輔助線...'
+                    : '請將毛孩雙眼對齊藍圈 ‧ 雙耳置於紫弧內 ‧ 距離 30–50cm'}
+                </div>
+              </div>
+
+              <div className="fgs-viewfinder__bar">
                 <button
                   type="button"
-                  className="btn btn--primary"
-                  disabled={isRunningInference}
-                  onClick={() => void handleCaptureCameraFrame()}
+                  className={guideVisible ? 'fgs-region-pill is-active' : 'fgs-region-pill'}
+                  onClick={() => {
+                    onTriggerTap?.();
+                    setGuideVisible((v) => !v);
+                  }}
                 >
-                  {isRunningInference ? 'AI 分析中...' : '拍攝快門並送出真實 AI 視覺分析'}
+                  輔助線：{guideVisible ? '開啟' : '關閉'}
+                </button>
+
+                {cameraStatus === 'streaming' ? (
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    disabled={isRunningInference}
+                    onClick={() => void handleCaptureCameraFrame()}
+                  >
+                    {isRunningInference ? 'AI 分析中...' : '📸 拍攝並執行 48 點 AI 快篩'}
+                  </button>
+                ) : (
+                  <label className="btn btn--primary" style={{ cursor: 'pointer' }}>
+                    <span>📸 拍攝 / 上傳毛孩正臉照</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      disabled={isRunningInference}
+                      onChange={(e) => {
+                        stopCameraStream();
+                        setCameraActive(false);
+                        setCameraStatus('idle');
+                        void handleFileUpload(e);
+                      }}
+                    />
+                  </label>
+                )}
+
+                <button
+                  type="button"
+                  className="fgs-region-pill"
+                  onClick={() => void handleFlipCamera()}
+                >
+                  🔄 {facingMode === 'environment' ? '切換前鏡' : '切換後鏡'}
                 </button>
               </div>
             </div>

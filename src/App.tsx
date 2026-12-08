@@ -22,6 +22,9 @@ import { apiClient } from './services/apiClient';
 import { useHapticAudio } from './hooks/useHapticAudio';
 import { useRealtimeReferrals } from './hooks/useRealtimeReferrals';
 import { useSwipeTabs } from './hooks/useSwipeTabs';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { DesktopWidgetsDrawer } from './components/widgets/DesktopWidgetsDrawer';
+import { syncDesktopWidgetState } from './utils/widgetSync';
 
 const FGSScannerPage = lazy(() =>
   import('./pages/FGSScannerPage').then((m) => ({ default: m.FGSScannerPage }))
@@ -123,6 +126,10 @@ const AppLayout: React.FC = () => {
     message: string;
     detail?: string;
   } | null>(null);
+  const [widgetsOpen, setWidgetsOpen] = useState(false);
+  const [pinnedMiniWidget, setPinnedMiniWidget] = useState(false);
+  const [careLogVersion, setCareLogVersion] = useState(0);
+  const { canInstall, isStandalone, isIosSafari, promptInstall } = usePwaInstall();
 
   const viewportRef = useRef<HTMLElement>(null);
 
@@ -135,6 +142,11 @@ const AppLayout: React.FC = () => {
   }, [workspaceVersion, selectedPetId]);
 
   const selectedPet = pets.find((p) => p.id === selectedPetId) || pets[0];
+  const currentCareLog = carelinkStore.getDailyCareLog(selectedPet.id);
+  const latestFgsRecord =
+    carelinkStore.getFGSRecords().find((r) => r.pet_id === selectedPet.id) ||
+    carelinkStore.getFGSRecords()[0];
+  const latestFgsScore = latestFgsRecord?.scores.total ?? 0;
   const path = location.pathname;
   const isAdminRoute = path.startsWith('/admin');
   const isLoginRoute = path.startsWith('/login');
@@ -184,13 +196,58 @@ const AppLayout: React.FC = () => {
     void apiClient.trackEvent('page_view', path, selectedPet?.id || '');
   }, [isAuthenticated, isLoginRoute, path, selectedPet?.id]);
 
+  // Sync OS / Windows PWA Adaptive Card Widgets whenever pet care or FGS state updates
+  useEffect(() => {
+    if (!isAuthenticated || !selectedPet) return;
+    syncDesktopWidgetState(selectedPet, currentCareLog, latestFgsScore);
+  }, [isAuthenticated, selectedPet, currentCareLog.water_ml, currentCareLog.water_target_ml, latestFgsScore, careLogVersion]);
+
+  // Listen for background clicks originating inside Windows 11 / Edge Adaptive Card widgets
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const onSwMsg = (event: MessageEvent): void => {
+      const data = event.data as { type?: string; amount?: number } | null;
+      if (data?.type === 'WIDGET_ADD_WATER' && selectedPet) {
+        const latest = carelinkStore.getDailyCareLog(selectedPet.id);
+        const nextWater = Math.min(400, latest.water_ml + Number(data.amount || 50));
+        carelinkStore.saveDailyCareLog({ ...latest, water_ml: nextWater });
+        setCareLogVersion((v) => v + 1);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onSwMsg);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', onSwMsg);
+    };
+  }, [selectedPet]);
+
   const refreshPets = (): void => {
     setPets(carelinkStore.getPets());
+    setCareLogVersion((v) => v + 1);
   };
 
-  const handleNotify = (message: string, detail?: string): void => {
+  const handleNotify = useCallback((message: string, detail?: string): void => {
     setSnackbar({ message, detail });
-  };
+  }, []);
+
+  const handleQuickAddWaterFromWidget = useCallback(
+    (amountMl: number): void => {
+      triggerWaterDropTap();
+      const latest = carelinkStore.getDailyCareLog(selectedPet.id);
+      const nextWater = Math.min(400, latest.water_ml + amountMl);
+      carelinkStore.saveDailyCareLog({ ...latest, water_ml: nextWater });
+      setCareLogVersion((v) => v + 1);
+      if (nextWater >= latest.water_target_ml) {
+        triggerConfirmChord();
+        handleNotify(
+          `今日飲水目標達成 (${nextWater} / ${latest.water_target_ml} ml)`,
+          '已由桌面小組件同步更新至雲端健康紀錄'
+        );
+      } else {
+        handleNotify(`已透過桌面小工具 +${amountMl}ml`, `累計 ${nextWater} / ${latest.water_target_ml} ml`);
+      }
+    },
+    [selectedPet.id, triggerWaterDropTap, triggerConfirmChord, handleNotify]
+  );
 
   const handleSelectPet = (petId: string): void => {
     triggerWaterDropTap();
@@ -277,6 +334,10 @@ const AppLayout: React.FC = () => {
         onToggleHaptic={toggleHapticAudio}
         redAlertCount={redAlertCount}
         onNotify={handleNotify}
+        onOpenWidgets={() => {
+          triggerWaterDropTap();
+          setWidgetsOpen(true);
+        }}
       />
 
       <SystemSnackbar
@@ -331,6 +392,9 @@ const AppLayout: React.FC = () => {
                           onTriggerTap={triggerWaterDropTap}
                           onTriggerConfirm={triggerConfirmChord}
                           onNotify={handleNotify}
+                          careLogVersion={careLogVersion}
+                          onCareLogUpdated={() => setCareLogVersion((v) => v + 1)}
+                          onOpenWidgets={() => setWidgetsOpen(true)}
                         />
                       </ProtectedRoute>
                     }
@@ -346,6 +410,9 @@ const AppLayout: React.FC = () => {
                           onTriggerTap={triggerWaterDropTap}
                           onTriggerConfirm={triggerConfirmChord}
                           onNotify={handleNotify}
+                          careLogVersion={careLogVersion}
+                          onCareLogUpdated={() => setCareLogVersion((v) => v + 1)}
+                          onOpenWidgets={() => setWidgetsOpen(true)}
                         />
                       </ProtectedRoute>
                     }
@@ -527,6 +594,86 @@ const AppLayout: React.FC = () => {
           )}
         </div>
       </main>
+
+      {pinnedMiniWidget && isAuthenticated && !isAdminRoute && !isLoginRoute && (
+        <aside className="floating-mini-widget" aria-label="懸浮桌面迷你健康小工具">
+          <div className="floating-mini-widget__head">
+            <span className="floating-mini-widget__title">
+              🧩 {selectedPet.short_name || selectedPet.name} ‧ FGS {latestFgsScore}/10
+            </span>
+            <button
+              type="button"
+              className="floating-mini-widget__close"
+              aria-label="收合迷你桌面小工具"
+              onClick={() => setPinnedMiniWidget(false)}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="floating-mini-widget__meta mono-val">
+            飲水 {currentCareLog.water_ml} / {currentCareLog.water_target_ml} ml
+          </div>
+          <div className="desktop-widget-card__track">
+            <div
+              className="desktop-widget-card__fill"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round((currentCareLog.water_ml / Math.max(1, currentCareLog.water_target_ml)) * 100)
+                )}%`,
+              }}
+            />
+          </div>
+          <div className="floating-mini-widget__actions">
+            <button
+              type="button"
+              className="floating-mini-widget__btn"
+              onClick={() => handleQuickAddWaterFromWidget(50)}
+            >
+              +50ml
+            </button>
+            <button
+              type="button"
+              className="floating-mini-widget__btn floating-mini-widget__btn--primary"
+              onClick={() => {
+                triggerWaterDropTap();
+                navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } });
+              }}
+            >
+              📷 開相機
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {isAuthenticated && (
+        <DesktopWidgetsDrawer
+          open={widgetsOpen}
+          onClose={() => setWidgetsOpen(false)}
+          selectedPet={selectedPet}
+          careLog={currentCareLog}
+          latestFgsScore={latestFgsScore}
+          pinnedInAppWidget={pinnedMiniWidget}
+          onToggleInAppWidget={setPinnedMiniWidget}
+          onQuickAddWater={handleQuickAddWaterFromWidget}
+          onOpenCameraFgs={() => {
+            triggerWaterDropTap();
+            navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } });
+          }}
+          canInstallPwa={!isStandalone && (canInstall || isIosSafari)}
+          onInstallApp={() => {
+            void promptInstall().then((outcome) => {
+              if (outcome === 'ios-guide') {
+                handleNotify(
+                  '加入主畫面安裝 PetPulse AI',
+                  '請點擊瀏覽器下方「分享 ⎋」→「加入主畫面」解鎖長按相機捷徑'
+                );
+              }
+            });
+          }}
+          onNotify={handleNotify}
+        />
+      )}
 
       {isAuthenticated && !isAdminRoute && !isLoginRoute && (
         <BottomTabBar onTriggerTap={triggerWaterDropTap} />

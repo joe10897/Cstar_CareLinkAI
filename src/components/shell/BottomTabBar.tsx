@@ -57,7 +57,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onTriggerTap }) => {
         </Link>
 
         <Link
-          to="/app/fgs-scan"
+          to="/app/fgs-scan?camera=1"
+          state={{ openCameraTs: Date.now() }}
           className={isFgs ? 'bottom-tab-link is-active' : 'bottom-tab-link'}
           onClick={onTriggerTap}
           onPointerEnter={() => prefetchTab('/app/fgs-scan')}
