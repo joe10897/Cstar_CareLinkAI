@@ -902,15 +902,15 @@ export default {
           return jsonResponse(request, { error: '請輸入 Email 與密碼' }, 400);
         }
 
-        // Lazy admin bootstrap if configured via Cloudflare Worker Secrets
+        // Lazy admin bootstrap & secret sync if configured via Cloudflare Worker Secrets
         const configuredAdminEmail = (env.ADMIN_EMAIL || 'admin@petpulse.ai').trim().toLowerCase();
         if (email === configuredAdminEmail && env.ADMIN_PASSWORD && password === env.ADMIN_PASSWORD) {
-          let adminRow = await env.DB.prepare('SELECT id FROM users WHERE email = ? LIMIT 1')
+          const { hash, salt } = await hashPasswordPbkdf2(env.ADMIN_PASSWORD);
+          const now = new Date().toISOString();
+          const adminRow = await env.DB.prepare('SELECT id FROM users WHERE email = ? LIMIT 1')
             .bind(configuredAdminEmail)
             .first<{ id: string }>();
           if (!adminRow) {
-            const { hash, salt } = await hashPasswordPbkdf2(env.ADMIN_PASSWORD);
-            const now = new Date().toISOString();
             const adminId = `usr-admin-${crypto.randomUUID().slice(0, 8)}`;
             await env.DB.prepare(
               `INSERT INTO users (id, email, password_hash, password_salt, display_name, role, invite_code_used, cohort_label, is_demo, created_at, last_login_at)
@@ -919,7 +919,12 @@ export default {
               .bind(adminId, configuredAdminEmail, hash, salt, now, now)
               .run();
             await seedDemoSandboxData(env, adminId);
-            adminRow = { id: adminId };
+          } else {
+            await env.DB.prepare(
+              `UPDATE users SET password_hash = ?, password_salt = ?, role = 'admin' WHERE id = ?`
+            )
+              .bind(hash, salt, adminRow.id)
+              .run();
           }
         }
 
