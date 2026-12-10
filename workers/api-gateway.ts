@@ -658,6 +658,20 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    // Redirect friendly presentation aliases cleanly to the CDN-hosted interactive deck
+    let decodedPath = path;
+    try {
+      decodedPath = decodeURIComponent(path);
+    } catch {
+      // keep raw path on malformed encoding
+    }
+    if (
+      request.method === 'GET' &&
+      (decodedPath === '/deck.html' || decodedPath === '/PetPulse AI-決賽互動簡報.html')
+    ) {
+      return Response.redirect(new URL('/deck/', request.url).toString(), 302);
+    }
+
     // Non-API routes are served by Cloudflare Workers Static Assets (SPA)
     if (!path.startsWith('/api/')) {
       return env.ASSETS.fetch(request);

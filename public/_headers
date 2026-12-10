@@ -28,3 +28,7 @@
   Content-Type: application/json; charset=utf-8
   Cache-Control: no-cache
   Access-Control-Allow-Origin: *
+
+/deck/*
+  Content-Type: text/html; charset=utf-8
+  Cache-Control: public, max-age=600

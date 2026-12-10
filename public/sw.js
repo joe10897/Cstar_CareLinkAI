@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
-const CACHE_NAME = 'petpulse-shell-v2';
+const CACHE_NAME = 'petpulse-shell-v3';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -158,6 +158,26 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
 
   if (request.mode === 'navigate') {
+    if (
+      url.pathname === '/deck' ||
+      url.pathname.startsWith('/deck/') ||
+      url.pathname === '/deck.html' ||
+      url.pathname.startsWith('/PetPulse')
+    ) {
+      event.respondWith(
+        fetch(request)
+          .then((response) => {
+            if (response && response.ok && !response.redirected) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put('/deck/', copy)).catch(() => undefined);
+            }
+            return response;
+          })
+          .catch(() => caches.match('/deck/').then((cached) => cached || Response.error()))
+      );
+      return;
+    }
+
     event.respondWith(
       fetch(request)
         .then((response) => {
