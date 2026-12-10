@@ -2846,6 +2846,315 @@ textarea.input-field {
   border-top: 1px solid var(--color-border-hairline);
 }
 
+/* Emergency 24H Quick Pill & Bento Config Triggers */
+.stitch-pill-emergency {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(185, 28, 28, 0.28);
+  background-color: var(--color-status-danger-bg);
+  color: var(--color-status-danger);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.stitch-pill-emergency:hover {
+  background-color: #FECACA;
+}
+
+.stitch-pill-emergency:active {
+  transform: scale(0.96);
+}
+
+.bento-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bento-config-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.bento-config-btn:hover {
+  background-color: var(--color-bg-mint-tint);
+  color: var(--color-brand-primary);
+}
+
+/* Nearby 24H Emergency & Specialty Clinic Finder */
+.emergency-finder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emergency-finder__hero {
+  background: linear-gradient(145deg, #FEF2F2 0%, #FFF7ED 100%);
+  border: 1px solid rgba(185, 28, 28, 0.22);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.emergency-finder__hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emergency-finder__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-status-danger);
+}
+
+.emergency-finder__maps-btn {
+  background-color: #FFFFFF;
+  border-color: rgba(185, 28, 28, 0.28);
+  color: var(--color-status-danger);
+}
+
+.emergency-finder__sublink {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-brand-primary);
+  text-decoration: underline;
+}
+
+.emergency-finder__warn {
+  font-size: 12px;
+  color: var(--color-status-danger);
+  margin: 0;
+}
+
+.emergency-finder__filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.emergency-finder__filters .stitch-segment-3 {
+  flex: 1;
+  min-width: 190px;
+}
+
+.emergency-finder__city {
+  width: auto;
+  min-width: 106px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.emergency-finder__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.emergency-clinic-card {
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emergency-clinic-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emergency-clinic-card__name {
+  font-size: 13.5px;
+  color: var(--color-text-primary);
+}
+
+.emergency-clinic-card__badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.emergency-clinic-card__addr {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.emergency-clinic-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.emergency-clinic-card__tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.emergency-clinic-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Hydration Dual-Mode & Meal/Food Label AI Controls */
+.inline-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-input-row .input-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.preset-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ai-result-card {
+  margin-top: 10px;
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-md);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-result-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-result-card__thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-hairline);
+}
+
+.nutrition-dm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.nutrition-dm-cell {
+  background-color: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.nutrition-dm-cell span {
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+}
+
+.nutrition-dm-cell strong {
+  font-size: 13.5px;
+  color: var(--color-text-primary);
+}
+
+.nutrition-dm-cell small {
+  font-size: 10px;
+  color: var(--color-brand-primary);
+}
+
+.nutrition-flags {
+  background-color: var(--color-status-danger-bg);
+  color: var(--color-status-danger);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.nutrition-ref-box {
+  margin-top: 10px;
+  background-color: var(--color-bg-mint-tint);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.meal-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.meal-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.meal-history-row__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
 /* Desktop Widgets Preview Card & Pinned Floating Mini Widget */
 .desktop-widget-card {
   background: linear-gradient(145deg, #162229 0%, #102B24 100%);

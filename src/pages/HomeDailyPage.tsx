@@ -15,6 +15,12 @@ import {
   HydrationMeterBar,
   useAnimatedNumber,
 } from '../components/widgets/HydrationMeterBar';
+import { NearbyEmergencyDrawer } from '../components/widgets/NearbyEmergencyDrawer';
+import { HydrationConfigDrawer } from '../components/widgets/HydrationConfigDrawer';
+import {
+  FOOD_TYPE_META,
+  MealNutritionDrawer,
+} from '../components/widgets/MealNutritionDrawer';
 import { useAuth } from '../contexts/AuthContext';
 
 export interface HomeDailyPageProps {
@@ -89,6 +95,10 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
   );
   const [subqDrawerOpen, setSubqDrawerOpen] = useState(false);
   const [actionSheetOpen, setActionSheetOpen] = useState(false);
+  const [emergencyDrawerOpen, setEmergencyDrawerOpen] = useState(false);
+  const [hydrationDrawerOpen, setHydrationDrawerOpen] = useState(false);
+  const [mealDrawerOpen, setMealDrawerOpen] = useState(false);
+  const [mealDrawerInitialTab, setMealDrawerInitialTab] = useState<'log' | 'label'>('log');
   const [uploadedMemoThumb, setUploadedMemoThumb] = useState<string | null>(null);
   const [waterBounceSeq, setWaterBounceSeq] = useState<number>(0);
 
@@ -120,9 +130,10 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
     carelinkStore.getFGSRecords()[0];
 
   const updateLog = (patch: Partial<DailyCareLog>): DailyCareLog => {
-    const next: DailyCareLog = { ...careLog, ...patch };
-    setCareLog(next);
+    const latest = carelinkStore.getDailyCareLog(selectedPet.id);
+    const next: DailyCareLog = { ...latest, ...patch };
     carelinkStore.saveDailyCareLog(next);
+    setCareLog(next);
     onCareLogUpdated?.();
     return next;
   };
@@ -130,7 +141,8 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
   const handleAddWater = (amountMl: number): void => {
     onTriggerTap();
     setWaterBounceSeq((s) => s + 1);
-    const nextWater = Math.min(400, careLog.water_ml + amountMl);
+    const maxWater = Math.max(400, careLog.water_target_ml * 2);
+    const nextWater = Math.min(maxWater, careLog.water_ml + amountMl);
     updateLog({ water_ml: nextWater });
     if (nextWater >= careLog.water_target_ml) {
       onTriggerConfirm();
@@ -180,6 +192,11 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
     Math.round((careLog.water_ml / Math.max(1, careLog.water_target_ml)) * 100)
   );
   const waterGoalMet = careLog.water_ml >= careLog.water_target_ml;
+  const waterMode = careLog.water_mode || 'bowl';
+  const meals = careLog.meals || [];
+  const totalMealEatenG = meals.reduce((sum, m) => sum + m.eaten_g, 0);
+  const mealTargetG = careLog.meal_target_g ?? (selectedPet.species === 'dog' ? 240 : 150);
+  const latestMeal = meals[0];
 
   const appetiteLabel =
     careLog.appetite === 'normal' ? '正常' : careLog.appetite === 'half' ? '減半' : '拒食';
@@ -226,6 +243,19 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
           <div className="stitch-pet-actions">
             <button
               type="button"
+              className="stitch-pill-emergency"
+              onClick={() => {
+                onTriggerTap();
+                setEmergencyDrawerOpen(true);
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>24H 急診</span>
+            </button>
+            <button
+              type="button"
               className={careLog.sitter_handover_active ? 'stitch-pill-toggle is-on' : 'stitch-pill-toggle'}
               onClick={() => {
                 const next = !careLog.sitter_handover_active;
@@ -239,7 +269,7 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
                 <path d="M12 21s-7-4.4-9-8.5C1.5 9.2 3.7 6 7 6c1.9 0 3.4 1 5 2.7C13.6 7 15.1 6 17 6c3.3 0 5.5 3.2 4 6.5-2 4.1-9 8.5-9 8.5Z" />
               </svg>
-              <span>保姆交接</span>
+              <span>保姆</span>
             </button>
             <button
               type="button"
@@ -336,9 +366,26 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
               </span>
               飲水進度
             </span>
-            <span className="stitch-bento-val stitch-bento-val--water mono-val">
-              {animatedWaterMl} ml
-            </span>
+            <div className="bento-head-right">
+              <span className="stitch-bento-val stitch-bento-val--water mono-val">
+                {animatedWaterMl} ml
+              </span>
+              <button
+                type="button"
+                className="bento-config-btn"
+                aria-label="設定飲水目標與容器 AI 偵測模式"
+                title="飲水模式與目標設定"
+                onClick={() => {
+                  onTriggerTap();
+                  setHydrationDrawerOpen(true);
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div className="stitch-water-progress-wrap">
@@ -350,16 +397,33 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
             />
           </div>
 
-          <button
-            type="button"
-            className="stitch-quick-add stitch-quick-add--water"
-            onClick={() => handleAddWater(50)}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-            </svg>
-            +50ml 喝水
-          </button>
+          {waterMode === 'bowl' ? (
+            <button
+              type="button"
+              className="stitch-quick-add stitch-quick-add--water"
+              onClick={() => {
+                onTriggerTap();
+                setHydrationDrawerOpen(true);
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              拍水碗 / 記水位
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="stitch-quick-add stitch-quick-add--water"
+              onClick={() => handleAddWater(50)}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+              +50ml 喝水
+            </button>
+          )}
         </div>
 
         <div className="stitch-bento-tile">
@@ -370,19 +434,37 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
                 <path d="M7 2v20" />
                 <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
               </svg>
-              今日食慾
+              今日餐食
             </span>
-            <span
-              className={
-                careLog.appetite === 'normal'
-                  ? 'status-chip status-chip--green'
-                  : careLog.appetite === 'half'
-                  ? 'status-chip status-chip--yellow'
-                  : 'status-chip status-chip--red'
-              }
-            >
-              {appetiteLabel}
-            </span>
+            <div className="bento-head-right">
+              <span
+                className={
+                  careLog.appetite === 'normal'
+                    ? 'status-chip status-chip--green'
+                    : careLog.appetite === 'half'
+                    ? 'status-chip status-chip--yellow'
+                    : 'status-chip status-chip--red'
+                }
+              >
+                {appetiteLabel}
+              </span>
+              <button
+                type="button"
+                className="bento-config-btn"
+                aria-label="記錄餐食分類或拍成分表 AI 鑑定"
+                title="餐食設定與成分表鑑定"
+                onClick={() => {
+                  onTriggerTap();
+                  setMealDrawerInitialTab('label');
+                  setMealDrawerOpen(true);
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                  <path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2" />
+                  <path d="M7 12h10" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div className="stitch-segment-3" role="group" aria-label="食慾狀態選擇">
@@ -402,13 +484,23 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
             ))}
           </div>
 
-          <span className="brand-subtitle">
-            {careLog.appetite === 'normal'
-              ? '早：主食罐 45g (完食)'
-              : careLog.appetite === 'half'
-              ? '僅舔食肉泥，建議晚間複查'
-              : '已連續空腹，建議啟動 AI 分流'}
+          <span className="brand-subtitle mono-val">
+            {latestMeal
+              ? `${FOOD_TYPE_META[latestMeal.food_type].shortLabel} ‧ 累計 ${totalMealEatenG}/${mealTargetG}g`
+              : `目標 ${mealTargetG}g ‧ 尚無分餐`}
           </span>
+
+          <button
+            type="button"
+            className="stitch-quick-add"
+            onClick={() => {
+              onTriggerTap();
+              setMealDrawerInitialTab('log');
+              setMealDrawerOpen(true);
+            }}
+          >
+            記餐食 / 成分鑑定
+          </button>
         </div>
       </section>
 
@@ -751,6 +843,40 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
           onTriggerConfirm();
           onNotify(`已發起預審推播 (${ref.share_token})`, clinic.name);
         }}
+      />
+      <NearbyEmergencyDrawer
+        open={emergencyDrawerOpen}
+        onClose={() => setEmergencyDrawerOpen(false)}
+        onSelectClinicForReferral={() => navigate('/app/clinics')}
+        onNotify={onNotify}
+      />
+
+      <HydrationConfigDrawer
+        open={hydrationDrawerOpen}
+        onClose={() => setHydrationDrawerOpen(false)}
+        selectedPet={selectedPet}
+        careLog={careLog}
+        onUpdateCareLog={(patch) => {
+          updateLog(patch);
+        }}
+        onTriggerTap={onTriggerTap}
+        onTriggerConfirm={onTriggerConfirm}
+        onNotify={onNotify}
+      />
+
+      <MealNutritionDrawer
+        key={`${mealDrawerOpen}-${mealDrawerInitialTab}`}
+        open={mealDrawerOpen}
+        onClose={() => setMealDrawerOpen(false)}
+        selectedPet={selectedPet}
+        careLog={careLog}
+        onUpdateCareLog={(patch) => {
+          updateLog(patch);
+        }}
+        onTriggerTap={onTriggerTap}
+        onTriggerConfirm={onTriggerConfirm}
+        onNotify={onNotify}
+        initialTab={mealDrawerInitialTab}
       />
     </div>
   );

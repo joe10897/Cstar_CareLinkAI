@@ -37,12 +37,31 @@ export interface PetProfile {
   created_at: string;
 }
 
+export type WaterTrackingMode = 'clinical' | 'bowl';
+export type MealFoodType = 'dry' | 'canned' | 'wet' | 'freeze_dried';
+
+export interface MealEntry {
+  id: string;
+  food_type: MealFoodType;
+  label_name: string;
+  offered_g: number;
+  eaten_pct: number;
+  eaten_g: number;
+  recorded_at: string;
+  suitability?: 'suitable' | 'caution' | 'not_recommended';
+}
+
 export interface DailyCareLog {
   pet_id: string;
   date: string;
   water_ml: number;
   water_target_ml: number;
+  water_mode?: WaterTrackingMode;
+  bowl_capacity_ml?: number;
+  bowl_last_fill_pct?: number;
   appetite: 'normal' | 'half' | 'refused';
+  meal_target_g?: number;
+  meals?: MealEntry[];
   bristol_scale: 1 | 4 | 6 | 7;
   urine_clumps: number;
   subq_fluid_ml: number;
@@ -134,9 +153,13 @@ export interface ClinicReferral {
 export interface PartnerClinic {
   id: string;
   name: string;
+  city: string;
   district: string;
   address: string;
   phone: string;
+  hours: string;
+  lat: number;
+  lng: number;
   hasNightEmergency: boolean;
   catFriendlyGold: boolean;
   specialties: string[];
@@ -146,9 +169,13 @@ export const PARTNER_CLINICS: PartnerClinic[] = [
   {
     id: 'clinic-taipei-01',
     name: '安禾高齡貓專科動物醫院',
+    city: '台北市',
     district: '台北市大安區',
     address: '台北市大安區和平東路二段 118 號',
     phone: '02-2732-8810',
+    hours: '24 小時夜間急診支援',
+    lat: 25.0252,
+    lng: 121.5435,
     hasNightEmergency: true,
     catFriendlyGold: true,
     specialties: ['ISFM 貓友善金獎', '高齡慢性腎病門診', '疼痛控制與安寧照護'],
@@ -156,9 +183,13 @@ export const PARTNER_CLINICS: PartnerClinic[] = [
   {
     id: 'clinic-taipei-02',
     name: '沐光伴侶動物內科暨影像中心',
+    city: '台北市',
     district: '台北市中山區',
     address: '台北市中山區民權東路三段 62 號',
     phone: '02-2508-3920',
+    hours: '09:30–21:30 專科門診',
+    lat: 25.0623,
+    lng: 121.5446,
     hasNightEmergency: false,
     catFriendlyGold: true,
     specialties: ['高解析腹腔超音波', 'IDEXX 腎功能血檢追蹤', '高齡貓牙科與鎮痛'],
@@ -166,12 +197,114 @@ export const PARTNER_CLINICS: PartnerClinic[] = [
   {
     id: 'clinic-ntpc-03',
     name: '常春藤 24H 急診轉診動物醫院',
+    city: '新北市',
     district: '新北市板橋區',
     address: '新北市板橋區文化路一段 280 號',
     phone: '02-2259-0119',
+    hours: '24 小時全年無休急診',
+    lat: 25.0199,
+    lng: 121.4664,
     hasNightEmergency: true,
     catFriendlyGold: true,
     specialties: ['24 小時夜間急診分流', '重症加護氧氣病房', '跨院雲端血檢預審'],
+  },
+  {
+    id: 'clinic-taipei-04',
+    name: '全國動物醫院連鎖（台北內湖分院）',
+    city: '台北市',
+    district: '台北市內湖區',
+    address: '台北市內湖區舊宗路一段 30 巷 13 號',
+    phone: '02-8791-8706',
+    hours: '24 小時急診與專科中心',
+    lat: 25.0615,
+    lng: 121.5778,
+    hasNightEmergency: true,
+    catFriendlyGold: true,
+    specialties: ['24H 急診加護', '心臟與內科專科', '電腦斷層影像中心'],
+  },
+  {
+    id: 'clinic-ntpc-05',
+    name: '慈愛動物醫院（新北新店急診中心）',
+    city: '新北市',
+    district: '新北市新店區',
+    address: '新北市新店區中興路三段 218 號',
+    phone: '02-8911-2655',
+    hours: '24 小時急診服務',
+    lat: 24.9781,
+    lng: 121.5441,
+    hasNightEmergency: true,
+    catFriendlyGold: false,
+    specialties: ['24 小時外傷與急症處理', '夜間住院氧氣監護', '一般犬貓內外科'],
+  },
+  {
+    id: 'clinic-taoyuan-06',
+    name: '品湛動物醫院（桃園 24H 急診）',
+    city: '桃園市',
+    district: '桃園市桃園區',
+    address: '桃園市桃園區中正路 1120 號',
+    phone: '03-355-9919',
+    hours: '24 小時急診與貓科病房',
+    lat: 25.0168,
+    lng: 121.2989,
+    hasNightEmergency: true,
+    catFriendlyGold: true,
+    specialties: ['24H 急診重症', '獨立貓咪候診與病房', '腎臟泌尿專科'],
+  },
+  {
+    id: 'clinic-hsinchu-07',
+    name: '築心貓專科暨急診動物醫院',
+    city: '新竹市',
+    district: '新竹市東區',
+    address: '新竹市東區光復路二段 410 號',
+    phone: '03-571-8899',
+    hours: '09:00–02:00 夜間急診',
+    lat: 24.7963,
+    lng: 120.9967,
+    hasNightEmergency: true,
+    catFriendlyGold: true,
+    specialties: ['貓友善認證', '夜間急診分流', '心肺與腎臟內科'],
+  },
+  {
+    id: 'clinic-taichung-08',
+    name: '中興大學附設獸醫教學醫院（急診部）',
+    city: '台中市',
+    district: '台中市西區',
+    address: '台中市西區國光路 250-1 號',
+    phone: '04-2287-0180',
+    hours: '24 小時急診轉診中心',
+    lat: 24.1235,
+    lng: 120.6754,
+    hasNightEmergency: true,
+    catFriendlyGold: true,
+    specialties: ['醫學中心級 24H 急診', '跨專科會診與血液透析', '重症加護病房'],
+  },
+  {
+    id: 'clinic-tainan-09',
+    name: '慈愛動物醫院（台南金華 24H 總院）',
+    city: '台南市',
+    district: '台南市南區',
+    address: '台南市南區金華路二段 39 巷 3 號',
+    phone: '06-264-1220',
+    hours: '24 小時全年無休急診',
+    lat: 22.9788,
+    lng: 120.1912,
+    hasNightEmergency: true,
+    catFriendlyGold: false,
+    specialties: ['24H 夜間急診', '急症輸血與住院監護', '內外科專科'],
+  },
+  {
+    id: 'clinic-kaohsiung-10',
+    name: '中興動物醫院（高雄農十六 24H 急診中心）',
+    city: '高雄市',
+    district: '高雄市鼓山區',
+    address: '高雄市鼓山區大順一路 935 號',
+    phone: '07-550-3532',
+    hours: '24 小時急診與貓科專診',
+    lat: 22.6562,
+    lng: 120.3036,
+    hasNightEmergency: true,
+    catFriendlyGold: true,
+    specialties: ['24 小時重症急診', '獨立貓友善門診', '高階影像與腫瘤內科'],
   },
 ];
 
@@ -636,8 +769,29 @@ class CareLinkDataService {
     referrals: unknown[];
   }): void {
     this.isCloudHydrated = true;
+    const existingLocalCare = loadJsonFromStorage<Record<string, DailyCareLog>>(
+      STORAGE_KEYS.DAILY_CARE,
+      () => ({})
+    );
+    const mergedCareMap: Record<string, unknown> = {};
+    const incomingMap = boot.dailyCareMap || {};
+    const allPetIds = new Set([...Object.keys(existingLocalCare), ...Object.keys(incomingMap)]);
+    for (const pid of allPetIds) {
+      const localItem = existingLocalCare[pid];
+      const cloudItem = (incomingMap[pid] || {}) as Partial<DailyCareLog>;
+      mergedCareMap[pid] = {
+        ...localItem,
+        ...cloudItem,
+        water_mode: cloudItem.water_mode ?? localItem?.water_mode,
+        bowl_capacity_ml: cloudItem.bowl_capacity_ml ?? localItem?.bowl_capacity_ml,
+        bowl_last_fill_pct: cloudItem.bowl_last_fill_pct ?? localItem?.bowl_last_fill_pct,
+        meal_target_g: cloudItem.meal_target_g ?? localItem?.meal_target_g,
+        meals: cloudItem.meals ?? localItem?.meals,
+      };
+    }
+
     saveJsonToStorage(STORAGE_KEYS.PETS, boot.pets || []);
-    saveJsonToStorage(STORAGE_KEYS.DAILY_CARE, boot.dailyCareMap || {});
+    saveJsonToStorage(STORAGE_KEYS.DAILY_CARE, mergedCareMap);
     saveJsonToStorage(STORAGE_KEYS.FGS_RECORDS, boot.fgsRecords || []);
     saveJsonToStorage(STORAGE_KEYS.BLOOD_RECORDS, boot.bloodRecords || []);
     saveJsonToStorage(STORAGE_KEYS.CLINIC_REFERRALS, boot.referrals || []);
@@ -670,35 +824,63 @@ class CareLinkDataService {
         date: new Date().toISOString().slice(0, 10),
         water_ml: 180,
         water_target_ml: 250,
+        water_mode: 'clinical',
+        bowl_capacity_ml: 300,
+        bowl_last_fill_pct: 100,
         appetite: 'normal',
+        meal_target_g: 160,
+        meals: [
+          {
+            id: 'meal-init-1',
+            food_type: 'canned',
+            label_name: '低磷主食罐',
+            offered_g: 80,
+            eaten_pct: 100,
+            eaten_g: 80,
+            recorded_at: '08:15',
+            suitability: 'suitable',
+          },
+        ],
         bristol_scale: 4,
         urine_clumps: 3,
         subq_fluid_ml: 100,
         subq_target_ml: 100,
         weight_kg: 4.82,
         med_evening_bp_done: false,
-        memo_text: '精神活力良好，呼吸頻率 22 次/分，早餐主食罐 45g 已完食。',
+        memo_text: '精神活力良好，呼吸頻率 22 次/分，早餐主食罐 80g 已完食。',
         sitter_handover_active: true,
       },
     }));
     const pet = this.getPets().find((p) => p.id === petId);
-    return (
-      map[petId] || {
-        pet_id: petId,
-        date: new Date().toISOString().slice(0, 10),
-        water_ml: 150,
-        water_target_ml: pet?.species === 'dog' ? 450 : 220,
-        appetite: 'normal',
-        bristol_scale: 4,
-        urine_clumps: 3,
-        subq_fluid_ml: 0,
-        subq_target_ml: 100,
-        weight_kg: pet?.weight_kg ?? 4.5,
-        med_evening_bp_done: false,
-        memo_text: '居家作息規律，無明顯嘔吐或異常躲藏行為。',
-        sitter_handover_active: false,
-      }
-    );
+    const hasChronic = (pet?.chronic_conditions?.length ?? 0) > 0;
+    const base = map[petId] || {
+      pet_id: petId,
+      date: new Date().toISOString().slice(0, 10),
+      water_ml: 150,
+      water_target_ml: pet?.species === 'dog' ? 450 : 220,
+      water_mode: hasChronic ? 'clinical' : 'bowl',
+      bowl_capacity_ml: 300,
+      bowl_last_fill_pct: 100,
+      appetite: 'normal' as const,
+      meal_target_g: pet?.species === 'dog' ? 240 : 150,
+      meals: [],
+      bristol_scale: 4 as const,
+      urine_clumps: 3,
+      subq_fluid_ml: 0,
+      subq_target_ml: 100,
+      weight_kg: pet?.weight_kg ?? 4.5,
+      med_evening_bp_done: false,
+      memo_text: '居家作息規律，無明顯嘔吐或異常躲藏行為。',
+      sitter_handover_active: false,
+    };
+    return {
+      ...base,
+      water_mode: base.water_mode || (hasChronic ? 'clinical' : 'bowl'),
+      bowl_capacity_ml: base.bowl_capacity_ml ?? 300,
+      bowl_last_fill_pct: base.bowl_last_fill_pct ?? 100,
+      meal_target_g: base.meal_target_g ?? (pet?.species === 'dog' ? 240 : 150),
+      meals: Array.isArray(base.meals) ? base.meals : [],
+    };
   }
 
   public saveDailyCareLog(log: DailyCareLog): DailyCareLog {

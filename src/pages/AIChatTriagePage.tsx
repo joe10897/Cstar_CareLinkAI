@@ -9,6 +9,7 @@ import {
 } from '../services/carelinkStore';
 import { apiClient, type PersistentChatMessage } from '../services/apiClient';
 import { ActionSheetModal } from '../components/overlays/ActionSheetModal';
+import { NearbyEmergencyDrawer } from '../components/widgets/NearbyEmergencyDrawer';
 import { useR2Upload } from '../hooks/useR2Upload';
 
 export interface AIChatTriagePageProps {
@@ -50,6 +51,7 @@ export const AIChatTriagePage: React.FC<AIChatTriagePageProps> = ({
   );
   const [latestUrgency, setLatestUrgency] = useState<'green' | 'yellow' | 'red'>('green');
   const [actionSheetOpen, setActionSheetOpen] = useState(false);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [messages, setMessages] = useState<PersistentChatMessage[]>([]);
@@ -251,16 +253,19 @@ export const AIChatTriagePage: React.FC<AIChatTriagePageProps> = ({
           <button
             type="button"
             className="btn btn--primary"
-            onClick={() => navigate('/app/trends')}
+            onClick={() => {
+              onTriggerTap();
+              setEmergencyOpen(true);
+            }}
           >
-            前往看診摘要包
+            附近 24H 急診與專科
           </button>
           <button
             type="button"
             className="btn"
             onClick={handleBookEmergencyReferral}
           >
-            同步預約合作醫院
+            預傳病歷至合作醫院
           </button>
         </div>
       </article>
@@ -393,6 +398,13 @@ export const AIChatTriagePage: React.FC<AIChatTriagePageProps> = ({
         }
         onExportVetPdf={() => navigate('/app/trends')}
         onCreateEmergencyReferral={handleBookEmergencyReferral}
+      />
+
+      <NearbyEmergencyDrawer
+        open={emergencyOpen}
+        onClose={() => setEmergencyOpen(false)}
+        onSelectClinicForReferral={() => navigate('/app/clinics')}
+        onNotify={onNotify}
       />
     </>
   );

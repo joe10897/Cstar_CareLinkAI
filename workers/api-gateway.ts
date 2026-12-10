@@ -1777,6 +1777,349 @@ face_box 為臉部中心 (cx, cy) 與寬高 (w, h) 的 0~1 正規化比例座標
       }
 
       // ----------------------------------------------------------
+      // 12B. REAL AI #2B: Water Bowl Level Visual Estimation
+      //      POST /api/ai/water-bowl
+      // ----------------------------------------------------------
+      if (request.method === 'POST' && path === '/api/ai/water-bowl') {
+        const startedAt = Date.now();
+        const body = (await request.json().catch(() => ({}))) as {
+          imageDataUrl?: string;
+          bowlCapacityMl?: number;
+          previousFillPct?: number;
+          petId?: string;
+          petName?: string;
+          petWeightKg?: number;
+        };
+
+        if (!body.imageDataUrl || !parseDataUrl(body.imageDataUrl)) {
+          return jsonResponse(request, { error: '請拍攝或上傳清晰的水碗照片（JPG/PNG/WebP）' }, 400);
+        }
+
+        const bowlCapacityMl = clampInt(body.bowlCapacityMl, 50, 3000, 300);
+        const previousFillPct = clampInt(body.previousFillPct, 0, 100, 100);
+
+        const systemPrompt = `你是 PetPulse AI 的寵物水碗視覺水量估算引擎。
+你必須只回傳一個合法 JSON 物件，不要加任何 markdown 說明。
+請根據照片中容器（水碗或飲水機）目前的水面高度、折射反光與濕潤線，估算剩餘水量佔滿容器容量的百分比（0-100）。
+若影像模糊或不是水碗，請誠實標註 is_water_bowl: false 並在 warnings 提醒飼主從斜上方 45 度拍攝。`;
+
+        const userPrompt = `容器滿水容量為 ${bowlCapacityMl} ml，上次補水基準水位為 ${previousFillPct}%（毛孩：${body.petName || '貓咪'}，體重 ${body.petWeightKg ?? 4.5} kg）。
+請回傳以下 JSON：
+{
+  "is_water_bowl": true,
+  "estimated_fill_pct": 65,
+  "water_clarity": "clean" | "cloudy" | "debris" | "unknown",
+  "confidence": 0.84,
+  "ai_summary": "以繁體中文簡述目視水位高度、估算剩餘水量與換水建議（40-90字）",
+  "warnings": ["如有反光、角度過平或水面雜質請簡短提醒"]
+}`;
+
+        const aiResult = await runVisionOrTextAI(env, {
+          systemPrompt,
+          userPrompt,
+          imageDataUrl: body.imageDataUrl,
+          maxTokens: 520,
+          temperature: 0.15,
+        });
+
+        const parsed = extractJsonObject(aiResult.text) || {};
+        const isWaterBowl = parsed.is_water_bowl !== false;
+        const estimatedFillPct = clampInt(parsed.estimated_fill_pct, 0, 100, 55);
+        const estimatedRemainingMl = Math.round((bowlCapacityMl * estimatedFillPct) / 100);
+        const estimatedDrankMl =
+          previousFillPct > estimatedFillPct
+            ? Math.round((bowlCapacityMl * (previousFillPct - estimatedFillPct)) / 100)
+            : 0;
+        const clarityRaw = String(parsed.water_clarity || 'clean');
+        const waterClarity =
+          clarityRaw === 'cloudy' || clarityRaw === 'debris' || clarityRaw === 'unknown'
+            ? clarityRaw
+            : 'clean';
+        const latencyMs = Date.now() - startedAt;
+
+        ctx.waitUntil(
+          logUserEvent(env, user.id, 'ai_water_bowl_scan', '/app/home', body.petId || '', {
+            provider: aiResult.provider,
+            model: aiResult.model,
+            latencyMs,
+            bowlCapacityMl,
+            estimatedFillPct,
+            estimatedDrankMl,
+            isWaterBowl,
+          })
+        );
+
+        return jsonResponse(request, {
+          ok: true,
+          provider: aiResult.provider,
+          model: aiResult.model,
+          latencyMs,
+          is_water_bowl: isWaterBowl,
+          bowl_capacity_ml: bowlCapacityMl,
+          previous_fill_pct: previousFillPct,
+          estimated_fill_pct: estimatedFillPct,
+          estimated_remaining_ml: estimatedRemainingMl,
+          estimated_drank_ml: estimatedDrankMl,
+          water_clarity: waterClarity,
+          confidence: clampFloat(parsed.confidence, 0.25, 0.99, isWaterBowl ? 0.82 : 0.35),
+          ai_summary:
+            typeof parsed.ai_summary === 'string' && parsed.ai_summary.trim()
+              ? parsed.ai_summary.trim()
+              : isWaterBowl
+                ? `目視容器目前約剩 ${estimatedFillPct}%（約 ${estimatedRemainingMl} ml），推估自上次水位起已飲用約 ${estimatedDrankMl} ml。`
+                : '畫面未能明確辨識水碗輪廓，建議以斜上方 45 度重新拍攝，或直接點擊下方水位百分比記錄。',
+          warnings: Array.isArray(parsed.warnings) ? parsed.warnings.map(String).slice(0, 5) : [],
+        });
+      }
+
+      // ----------------------------------------------------------
+      // 12C. REAL AI #2C: Pet Food Label Nutrition & Safety Analysis
+      //      POST /api/ai/food-label
+      // ----------------------------------------------------------
+      if (request.method === 'POST' && path === '/api/ai/food-label') {
+        const startedAt = Date.now();
+        const body = (await request.json().catch(() => ({}))) as {
+          imageDataUrl?: string;
+          foodType?: 'dry' | 'wet' | 'canned' | 'freeze_dried';
+          petId?: string;
+          petSpecies?: 'cat' | 'dog';
+          petName?: string;
+          petAgeLabel?: string;
+          petWeightKg?: number;
+          chronicConditions?: string[];
+        };
+
+        if (!body.imageDataUrl || !parseDataUrl(body.imageDataUrl)) {
+          return jsonResponse(request, { error: '請拍攝或上傳清晰的飼料或罐頭成分標示（JPG/PNG/WebP）' }, 400);
+        }
+
+        const species = body.petSpecies === 'dog' ? 'dog' : 'cat';
+        const weightKg = clampFloat(body.petWeightKg, 0.5, 60, 4.5);
+        const conditions = Array.isArray(body.chronicConditions)
+          ? body.chronicConditions.map(String).slice(0, 4)
+          : [];
+        const hasRenalCondition = conditions.some((c) => /腎|CKD|IRIS/i.test(c));
+
+        const baselinePrompt =
+          species === 'cat'
+            ? `【貓咪公版基礎營養安全基準 (AAFCO / FEDIAF 乾物質基礎 DM%)】
+- 粗蛋白 DM%：成貓最低 >= 26%，理想高肉量 35% - 55%（幼貓 >= 30%）
+- 粗脂肪 DM%：最低 >= 9%，理想 12% - 28%
+- 推估碳水 DM%：貓咪為純肉食動物，理想 < 12%，可接受 < 20%，>= 28% 屬於高碳水需留意體重與血糖
+- 必備胺基酸：主食必須含有牛磺酸 (Taurine)
+- 禁忌與風險成分檢查：洋蔥/大蒜/韭菜粉、丙二醇 (Propylene Glycol)、木糖醇、BHA/BHT/Ethoxyquin、過量人工色素與高鹽分；若標示為「副食罐/零食」，不可單獨當作主食
+${hasRenalCondition ? '- 特別注意：此貓咪有腎病病史，須額外留意磷含量（建議低磷 < 0.8% DM）與適量優質蛋白。' : ''}`
+            : `【犬隻公版基礎營養安全基準 (AAFCO / FEDIAF 乾物質基礎 DM%)】
+- 粗蛋白 DM%：成犬最低 >= 18%，理想 22% - 35%
+- 粗脂肪 DM%：最低 >= 5.5%，理想 10% - 20%
+- 推估碳水 DM%：建議 < 45%
+- 禁忌與風險成分檢查：洋蔥/大蒜、葡萄/葡萄乾、木糖醇、巧克力、夏威夷豆、BHA/BHT/Ethoxyquin。`;
+
+        const systemPrompt = `你是 PetPulse AI 的寵物飼料／罐頭成分表與營養標示分析引擎。
+你必須只回傳一個合法 JSON 物件，不要加任何 markdown 說明。
+${baselinePrompt}
+遵守《獸醫師法》，僅提供成分標示整理、公版營養比例比對與衛教提示，不構成醫療處方或臨床診斷。未見於標籤的數值請填 null，切勿捏造。`;
+
+        const userPrompt = `毛孩檔案：${body.petName || '毛孩'}（${species === 'cat' ? '貓' : '犬'} / ${body.petAgeLabel || '成齡'} / ${weightKg}kg / 病史：${conditions.join('、') || '一般健康'}），飼主選擇餐食類型：${body.foodType || '自動辨識'}。
+請讀取這張包裝成分表或營養標示照片，回傳以下 JSON：
+{
+  "is_food_label": true,
+  "product_name": "辨識出的品牌或品名（若無法辨識填「未標示品名」）",
+  "detected_food_type": "dry" | "wet" | "canned" | "freeze_dried",
+  "is_complete_meal": true,
+  "suitability": "suitable" | "caution" | "not_recommended",
+  "suitability_score": 82,
+  "as_fed": {
+    "protein_pct": 11.5,
+    "fat_pct": 5.2,
+    "fiber_pct": 0.6,
+    "moisture_pct": 78.0,
+    "ash_pct": 2.2,
+    "phosphorus_pct": 0.22
+  },
+  "taurine_found": true,
+  "flagged_ingredients": ["列出檢出之風險或需留意成分，若無則回傳空陣列"],
+  "pros": ["最多 3 項營養優點"],
+  "ai_summary": "以繁體中文總結是否適合此毛孩食用、與公版營養基準的差異及餵食建議（60-120字）"
+}`;
+
+        const aiResult = await runVisionOrTextAI(env, {
+          systemPrompt,
+          userPrompt,
+          imageDataUrl: body.imageDataUrl,
+          maxTokens: 900,
+          temperature: 0.15,
+        });
+
+        const parsed = extractJsonObject(aiResult.text) || {};
+        const isFoodLabel = parsed.is_food_label !== false;
+        const detectedTypeRaw = String(parsed.detected_food_type || body.foodType || 'canned');
+        const detectedFoodType: 'dry' | 'wet' | 'canned' | 'freeze_dried' =
+          detectedTypeRaw === 'dry' ||
+          detectedTypeRaw === 'wet' ||
+          detectedTypeRaw === 'canned' ||
+          detectedTypeRaw === 'freeze_dried'
+            ? detectedTypeRaw
+            : 'canned';
+
+        const rawAsFed = (parsed.as_fed as Record<string, unknown>) || {};
+        const cleanPct = (k: string): number | null => {
+          const v = rawAsFed[k];
+          if (v === null || v === undefined || v === '') return null;
+          const n = Number(v);
+          return Number.isFinite(n) && n >= 0 && n <= 100 ? Number(n.toFixed(2)) : null;
+        };
+
+        const proteinAsFed = cleanPct('protein_pct');
+        const fatAsFed = cleanPct('fat_pct');
+        const fiberAsFed = cleanPct('fiber_pct');
+        const moistureDefault = detectedFoodType === 'dry' ? 10 : detectedFoodType === 'freeze_dried' ? 5 : 78;
+        const moistureAsFed = cleanPct('moisture_pct');
+        const ashAsFed = cleanPct('ash_pct');
+        const phosAsFed = cleanPct('phosphorus_pct');
+
+        const effectiveMoisture = moistureAsFed ?? moistureDefault;
+        const dryMatterFactor = Math.max(5, 100 - effectiveMoisture);
+        const proteinDm =
+          proteinAsFed !== null ? Number(((proteinAsFed / dryMatterFactor) * 100).toFixed(1)) : null;
+        const fatDm = fatAsFed !== null ? Number(((fatAsFed / dryMatterFactor) * 100).toFixed(1)) : null;
+        const rawCarbAsFed =
+          proteinAsFed !== null && fatAsFed !== null
+            ? Math.max(
+                0,
+                Number(
+                  (
+                    100 -
+                    proteinAsFed -
+                    fatAsFed -
+                    effectiveMoisture -
+                    (fiberAsFed ?? (detectedFoodType === 'dry' ? 3 : 0.6)) -
+                    (ashAsFed ?? (detectedFoodType === 'dry' ? 7 : 2.2))
+                  ).toFixed(1)
+                )
+              )
+            : null;
+        const carbDm =
+          rawCarbAsFed !== null ? Number(((rawCarbAsFed / dryMatterFactor) * 100).toFixed(1)) : null;
+        const phosDm = phosAsFed !== null ? Number(((phosAsFed / dryMatterFactor) * 100).toFixed(2)) : null;
+
+        // Deterministic baseline evaluation (AAFCO / FEDIAF)
+        const minProtein = species === 'cat' ? 26 : 18;
+        const idealProtein = species === 'cat' ? 35 : 22;
+        const minFat = species === 'cat' ? 9 : 5.5;
+        const maxIdealCarb = species === 'cat' ? 15 : 40;
+        const highCarbThreshold = species === 'cat' ? 28 : 55;
+
+        const proteinStatus: 'good' | 'low' | 'unknown' =
+          proteinDm === null ? 'unknown' : proteinDm >= minProtein ? 'good' : 'low';
+        const fatStatus: 'good' | 'low' | 'unknown' =
+          fatDm === null ? 'unknown' : fatDm >= minFat ? 'good' : 'low';
+        const carbStatus: 'good' | 'moderate' | 'high' | 'unknown' =
+          carbDm === null
+            ? 'unknown'
+            : carbDm <= maxIdealCarb
+              ? 'good'
+              : carbDm < highCarbThreshold
+                ? 'moderate'
+                : 'high';
+
+        const flaggedIngredients = Array.isArray(parsed.flagged_ingredients)
+          ? parsed.flagged_ingredients.map(String).filter(Boolean).slice(0, 8)
+          : [];
+        if (hasRenalCondition && phosDm !== null && phosDm > 0.85) {
+          flaggedIngredients.push(`乾物質磷含量偏高 (${phosDm}% DM，腎病貓建議 < 0.8%)`);
+        }
+
+        // Daily recommended gram estimate from RER = 70 * kg^0.75 * 1.2
+        const dailyKcal = 70 * Math.pow(weightKg, 0.75) * 1.2;
+        const kcalPerGram =
+          detectedFoodType === 'dry' ? 3.8 : detectedFoodType === 'freeze_dried' ? 4.5 : 0.95;
+        const recommendedDailyG = Math.max(15, Math.round(dailyKcal / kcalPerGram));
+
+        let suitability: 'suitable' | 'caution' | 'not_recommended' =
+          parsed.suitability === 'not_recommended' || parsed.suitability === 'caution'
+            ? parsed.suitability
+            : 'suitable';
+        if (flaggedIngredients.length > 0 && suitability === 'suitable') {
+          suitability = 'caution';
+        }
+        if (proteinStatus === 'low' && suitability === 'suitable') {
+          suitability = 'caution';
+        }
+
+        const suitabilityScore = clampInt(
+          parsed.suitability_score,
+          10,
+          100,
+          suitability === 'suitable' ? (proteinDm !== null && proteinDm >= idealProtein ? 88 : 80) : suitability === 'caution' ? 65 : 38
+        );
+
+        const latencyMs = Date.now() - startedAt;
+        ctx.waitUntil(
+          logUserEvent(env, user.id, 'ai_food_label_scan', '/app/home', body.petId || '', {
+            provider: aiResult.provider,
+            model: aiResult.model,
+            latencyMs,
+            detectedFoodType,
+            suitability,
+            suitabilityScore,
+            isFoodLabel,
+          })
+        );
+
+        return jsonResponse(request, {
+          ok: true,
+          provider: aiResult.provider,
+          model: aiResult.model,
+          latencyMs,
+          is_food_label: isFoodLabel,
+          product_name:
+            typeof parsed.product_name === 'string' && parsed.product_name.trim()
+              ? parsed.product_name.trim()
+              : '成分標示分析項目',
+          detected_food_type: detectedFoodType,
+          is_complete_meal: parsed.is_complete_meal !== false,
+          suitability,
+          suitability_score: suitabilityScore,
+          as_fed: {
+            protein_pct: proteinAsFed,
+            fat_pct: fatAsFed,
+            fiber_pct: fiberAsFed,
+            moisture_pct: moistureAsFed,
+            ash_pct: ashAsFed,
+            phosphorus_pct: phosAsFed,
+            carb_est_pct: rawCarbAsFed,
+          },
+          dry_matter: {
+            protein_dm_pct: proteinDm,
+            fat_dm_pct: fatDm,
+            carb_dm_pct: carbDm,
+            phosphorus_dm_pct: phosDm,
+          },
+          baseline_standard: {
+            species,
+            protein_min_dm: minProtein,
+            protein_ideal_dm: idealProtein,
+            fat_min_dm: minFat,
+            carb_max_ideal_dm: maxIdealCarb,
+            protein_status: proteinStatus,
+            fat_status: fatStatus,
+            carb_status: carbStatus,
+            taurine_found: parsed.taurine_found !== false,
+          },
+          flagged_ingredients: flaggedIngredients,
+          pros: Array.isArray(parsed.pros) ? parsed.pros.map(String).filter(Boolean).slice(0, 4) : [],
+          recommended_daily_g: recommendedDailyG,
+          ai_summary:
+            typeof parsed.ai_summary === 'string' && parsed.ai_summary.trim()
+              ? parsed.ai_summary.trim()
+              : isFoodLabel
+                ? `已依 ${species === 'cat' ? 'AAFCO 貓咪' : 'AAFCO 犬隻'} 乾物質基準完成初篩，依 ${weightKg}kg 推估每日建議主食量約 ${recommendedDailyG}g。`
+                : '未能清晰辨識營養標示或成分表，建議將包裝背面成分欄平放對焦後重新拍攝。',
+        });
+      }
+
+      // ----------------------------------------------------------
       // 13. REAL AI #3: Contextual AI Triage Chat + History
       //     GET /api/chat/:petId  &  POST /api/ai/chat-triage
       // ----------------------------------------------------------

@@ -8,6 +8,7 @@ import {
   type ClinicReferral,
   type PetProfile,
 } from '../services/carelinkStore';
+import { NearbyClinicList } from '../components/widgets/NearbyEmergencyDrawer';
 
 export interface ClinicsReferralPageProps {
   selectedPet: PetProfile;
@@ -75,6 +76,19 @@ export const ClinicsReferralPage: React.FC<ClinicsReferralPageProps> = ({
           開啟合作醫院即時預審看板
         </Link>
       </div>
+
+      {/* 附近 24H 急診與貓專科 GPS 快速查找 */}
+      <section className="surface-panel" style={{ marginBottom: 'var(--space-md)' }}>
+        <div className="section-header">
+          <h2>附近 24H 急診與專科動物醫院快速查找</h2>
+          <span className="status-chip status-chip--red">GPS 即時距離排序</span>
+        </div>
+        <NearbyClinicList
+          onSelectClinicForReferral={(clinic) => {
+            setSelectedClinicId(clinic.id);
+          }}
+        />
+      </section>
 
       <div className="workspace-grid">
         {/* 左側：建立看診前 AI 預審摘要封包 */}

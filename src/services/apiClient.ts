@@ -101,6 +101,66 @@ export interface BetaFeedbackPayload {
   willing_to_subscribe: string;
 }
 
+export interface WaterBowlAiResponse {
+  ok: boolean;
+  provider: string;
+  model: string;
+  latencyMs: number;
+  is_water_bowl: boolean;
+  bowl_capacity_ml: number;
+  previous_fill_pct: number;
+  estimated_fill_pct: number;
+  estimated_remaining_ml: number;
+  estimated_drank_ml: number;
+  water_clarity: 'clean' | 'cloudy' | 'debris' | 'unknown';
+  confidence: number;
+  ai_summary: string;
+  warnings: string[];
+}
+
+export interface FoodLabelAiResponse {
+  ok: boolean;
+  provider: string;
+  model: string;
+  latencyMs: number;
+  is_food_label: boolean;
+  product_name: string;
+  detected_food_type: 'dry' | 'wet' | 'canned' | 'freeze_dried';
+  is_complete_meal: boolean;
+  suitability: 'suitable' | 'caution' | 'not_recommended';
+  suitability_score: number;
+  as_fed: {
+    protein_pct: number | null;
+    fat_pct: number | null;
+    fiber_pct: number | null;
+    moisture_pct: number | null;
+    ash_pct: number | null;
+    phosphorus_pct: number | null;
+    carb_est_pct: number | null;
+  };
+  dry_matter: {
+    protein_dm_pct: number | null;
+    fat_dm_pct: number | null;
+    carb_dm_pct: number | null;
+    phosphorus_dm_pct: number | null;
+  };
+  baseline_standard: {
+    species: 'cat' | 'dog';
+    protein_min_dm: number;
+    protein_ideal_dm: number;
+    fat_min_dm: number;
+    carb_max_ideal_dm: number;
+    protein_status: 'good' | 'low' | 'unknown';
+    fat_status: 'good' | 'low' | 'unknown';
+    carb_status: 'good' | 'moderate' | 'high' | 'unknown';
+    taurine_found: boolean;
+  };
+  flagged_ingredients: string[];
+  pros: string[];
+  recommended_daily_g: number;
+  ai_summary: string;
+}
+
 export interface AdminBetaSummary {
   counts: {
     real_testers: number;
@@ -370,6 +430,26 @@ export const apiClient = {
     analyzerBrand?: string;
     petId: string;
   }) => apiRequest<BloodOcrAiResponse>('/api/ai/blood-ocr', { method: 'POST', body: payload }),
+
+  analyzeWaterBowlWithAI: (payload: {
+    imageDataUrl: string;
+    bowlCapacityMl: number;
+    previousFillPct: number;
+    petId: string;
+    petName?: string;
+    petWeightKg?: number;
+  }) => apiRequest<WaterBowlAiResponse>('/api/ai/water-bowl', { method: 'POST', body: payload }),
+
+  analyzeFoodLabelWithAI: (payload: {
+    imageDataUrl: string;
+    foodType?: 'dry' | 'wet' | 'canned' | 'freeze_dried';
+    petId: string;
+    petSpecies: 'cat' | 'dog';
+    petName?: string;
+    petAgeLabel?: string;
+    petWeightKg?: number;
+    chronicConditions?: string[];
+  }) => apiRequest<FoodLabelAiResponse>('/api/ai/food-label', { method: 'POST', body: payload }),
 
   getChatHistory: (petId: string) =>
     apiRequest<{ messages: PersistentChatMessage[] }>(`/api/chat/${petId}`),
