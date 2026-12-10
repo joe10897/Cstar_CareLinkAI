@@ -865,7 +865,6 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
       />
 
       <MealNutritionDrawer
-        key={`${mealDrawerOpen}-${mealDrawerInitialTab}`}
         open={mealDrawerOpen}
         onClose={() => setMealDrawerOpen(false)}
         selectedPet={selectedPet}

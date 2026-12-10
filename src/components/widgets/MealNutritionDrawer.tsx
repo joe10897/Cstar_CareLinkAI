@@ -65,8 +65,9 @@ export const MealNutritionDrawer: React.FC<MealNutritionDrawerProps> = ({
   useEffect(() => {
     if (open) {
       setTargetGInput(String(careLog.meal_target_g ?? 150));
+      setActiveTab(initialTab);
     }
-  }, [open, selectedPet.id, careLog.meal_target_g]);
+  }, [open, initialTab, selectedPet.id, careLog.meal_target_g]);
 
   const meals = careLog.meals || [];
   const totalEatenG = meals.reduce((sum, m) => sum + m.eaten_g, 0);

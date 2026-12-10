@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 
 export interface BottomSheetDrawerProps {
@@ -38,7 +39,7 @@ export const BottomSheetDrawer: React.FC<BottomSheetDrawerProps> = ({
       ? { transform: `translate3d(0, ${dragY}px, 0)`, transition: 'none' }
       : undefined;
 
-  return (
+  const content = (
     <div
       className="sheet-backdrop"
       style={backdropStyle}
@@ -64,4 +65,6 @@ export const BottomSheetDrawer: React.FC<BottomSheetDrawerProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

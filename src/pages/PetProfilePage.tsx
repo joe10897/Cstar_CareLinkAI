@@ -144,8 +144,8 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
       </section>
 
       {/* 1. Multi-Pet Switcher + Add Pet Button */}
-      <div>
-        <div className="stitch-list-head" style={{ marginBottom: '6px' }}>
+      <section className="stitch-card" aria-label="家庭毛孩成員管理">
+        <div className="stitch-list-head">
           <span className="stitch-list-title">家庭毛孩成員 ({pets.length})</span>
           <button
             type="button"
@@ -178,7 +178,7 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
             );
           })}
         </div>
-      </div>
+      </section>
 
       {/* Add Pet Form */}
       {showAddPet && (

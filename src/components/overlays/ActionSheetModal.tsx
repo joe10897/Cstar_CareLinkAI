@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 */
 import React, { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 
@@ -37,7 +38,7 @@ export const ActionSheetModal: React.FC<ActionSheetModalProps> = ({
       ? { transform: `translate3d(0, ${dragY}px, 0)`, transition: 'none' }
       : undefined;
 
-  return (
+  const content = (
     <div
       className="sheet-backdrop"
       style={backdropStyle}
@@ -133,4 +134,6 @@ export const ActionSheetModal: React.FC<ActionSheetModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

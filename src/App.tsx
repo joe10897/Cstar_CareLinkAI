@@ -368,7 +368,7 @@ const AppLayout: React.FC = () => {
           style={swipeStyle}
         >
           <ErrorBoundary>
-            <div key={path} className={stageAnimClass}>
+            <div key={path} className={isFgsRoute ? `${stageAnimClass} route-stage--flush` : stageAnimClass}>
               <Suspense fallback={<RouteSkeleton />}>
                 <Routes location={location}>
                   <Route path="/" element={<Navigate to={isAuthenticated ? '/app/home' : '/login'} replace />} />
