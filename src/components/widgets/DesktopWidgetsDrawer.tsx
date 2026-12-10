@@ -141,7 +141,7 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
         </div>
         <div class="actions">
           <button class="btn-water" id="pp-pip-add">+50ml 喝水</button>
-          <button class="btn-cam" id="pp-pip-cam">📷 相機快篩</button>
+          <button class="btn-cam" id="pp-pip-cam">相機快篩</button>
         </div>
       `;
 
@@ -220,7 +220,10 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
               className="btn btn--sm"
               onClick={() => onQuickAddWater(50)}
             >
-              💧 +50ml 飲水打卡
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+              +50ml 飲水打卡
             </button>
             <button
               type="button"
@@ -230,7 +233,11 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
                 onOpenCameraFgs();
               }}
             >
-              📷 相機＋輔助線快篩
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              相機＋輔助線快篩
             </button>
           </div>
         </div>
@@ -268,7 +275,7 @@ export const DesktopWidgetsDrawer: React.FC<DesktopWidgetsDrawerProps> = ({
               style={{ marginTop: '6px' }}
               onClick={onInstallApp}
             >
-              📲 立即安裝 PWA 至桌面（解鎖工作列捷徑與小工具）
+              立即安裝 PWA 至桌面（解鎖工作列捷徑與小工具）
             </button>
           )}
         </div>

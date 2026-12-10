@@ -266,7 +266,7 @@ export const AIChatTriagePage: React.FC<AIChatTriagePageProps> = ({
       </article>
 
       {/* Persistent Cloud Conversation Stream */}
-      <div className="stitch-chat-stream" aria-label="問診對話與真實 AI 回覆紀錄">
+      <div className="stitch-chat-stream stitch-chat-stream--with-dock" aria-label="問診對話與真實 AI 回覆紀錄">
         {messages.length === 0 && (
           <div className="stitch-card">
             <p className="brand-subtitle">
@@ -312,75 +312,77 @@ export const AIChatTriagePage: React.FC<AIChatTriagePageProps> = ({
         )}
       </div>
 
-      {/* Prompt Shortcut Chips & Input Composer */}
-      <div className="fgs-legend-scroll" style={{ marginTop: '4px' }}>
-        <label className="btn btn--sm" style={{ cursor: 'pointer' }}>
-          <span>拍實況照 AI 分析</span>
-          <input
-            type="file"
-            accept="image/*"
-            hidden
+      {/* Fixed Bottom Composer Dock (Prompt Chips + Text Input) */}
+      <div className="stitch-composer-dock" data-no-swipe="true">
+        <div className="fgs-legend-scroll">
+          <label className="btn btn--sm" style={{ cursor: 'pointer' }}>
+            <span>拍實況照 AI 分析</span>
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              disabled={isSending}
+              onChange={(e) => void handleUploadChatPhoto(e)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn--sm"
             disabled={isSending}
-            onChange={(e) => void handleUploadChatPhoto(e)}
-          />
-        </label>
-        <button
-          type="button"
-          className="btn btn--sm"
-          disabled={isSending}
-          onClick={() =>
-            void handleSendQuestion(
-              `${selectedPet.short_name}今天早上吐了一點黃水跟未消化飼料，水也喝得比平常少，需要馬上衝急診嗎？`
-            )
-          }
-        >
-          清晨吐黃水分流
-        </button>
-        <button
-          type="button"
-          className="btn btn--sm"
-          disabled={isSending}
-          onClick={() =>
-            void handleSendQuestion(
-              `依${selectedPet.short_name}目前的血檢與飲水紀錄，日常飲食與補水有什麼衛教注意事項？`
-            )
-          }
-        >
-          詢問補水與飲食衛教
-        </button>
-      </div>
+            onClick={() =>
+              void handleSendQuestion(
+                `${selectedPet.short_name}今天早上吐了一點黃水跟未消化飼料，水也喝得比平常少，需要馬上衝急診嗎？`
+              )
+            }
+          >
+            清晨吐黃水分流
+          </button>
+          <button
+            type="button"
+            className="btn btn--sm"
+            disabled={isSending}
+            onClick={() =>
+              void handleSendQuestion(
+                `依${selectedPet.short_name}目前的血檢與飲水紀錄，日常飲食與補水有什麼衛教注意事項？`
+              )
+            }
+          >
+            詢問補水與飲食衛教
+          </button>
+        </div>
 
-      <form
-        className="stitch-composer-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void handleSendQuestion(inputText);
-        }}
-      >
-        <button
-          type="button"
-          className="stitch-more-btn"
-          aria-label="開啟多模態行動選單"
-          onClick={() => setActionSheetOpen(true)}
+        <form
+          className="stitch-composer-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSendQuestion(inputText);
+          }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
-        <input
-          type="text"
-          className="input-field"
-          style={{ flex: 1 }}
-          value={inputText}
-          disabled={isSending}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder="描述毛孩症狀或提問（將送交真實 AI 分析）..."
-          aria-label="輸入問診症狀描述"
-        />
-        <button type="submit" className="btn btn--primary btn--sm" disabled={isSending || !inputText.trim()}>
-          {isSending ? '推論中' : '送出'}
-        </button>
-      </form>
+          <button
+            type="button"
+            className="stitch-more-btn"
+            aria-label="開啟多模態行動選單"
+            onClick={() => setActionSheetOpen(true)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <input
+            type="text"
+            className="input-field"
+            style={{ flex: 1 }}
+            value={inputText}
+            disabled={isSending}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder="描述毛孩症狀或提問（將送交真實 AI 分析）..."
+            aria-label="輸入問診症狀描述"
+          />
+          <button type="submit" className="btn btn--primary btn--sm" disabled={isSending || !inputText.trim()}>
+            {isSending ? '推論中' : '送出'}
+          </button>
+        </form>
+      </div>
 
       <ActionSheetModal
         open={actionSheetOpen}

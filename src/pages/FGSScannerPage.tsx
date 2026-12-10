@@ -655,7 +655,11 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
                       <p>可使用原生手機相機對齊輔助線直接拍攝，或重試即時瀏覽器鏡頭</p>
                       <div className="pet-pill-group" style={{ justifyContent: 'center' }}>
                         <label className="btn btn--primary btn--sm" style={{ cursor: 'pointer' }}>
-                          <span>📸 呼叫系統相機拍攝</span>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                          </svg>
+                          <span>呼叫系統相機拍攝</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -675,7 +679,11 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
                           className="btn btn--sm"
                           onClick={() => void startLiveCamera(facingMode)}
                         >
-                          🔄 重試鏡頭
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                            <path d="M23 4v6h-6" />
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                          </svg>
+                          重試鏡頭
                         </button>
                       </div>
                     </div>
@@ -704,15 +712,29 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
                 {cameraStatus === 'streaming' ? (
                   <button
                     type="button"
-                    className="btn btn--primary"
+                    className={isRunningInference ? 'fgs-shutter-btn is-busy' : 'fgs-shutter-btn'}
                     disabled={isRunningInference}
+                    aria-label={isRunningInference ? 'AI 分析中' : '拍攝貓臉快篩照片'}
                     onClick={() => void handleCaptureCameraFrame()}
                   >
-                    {isRunningInference ? 'AI 分析中...' : '📸 拍攝並執行 48 點 AI 快篩'}
+                    <span className="fgs-shutter-btn__core" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                      </svg>
+                    </span>
                   </button>
                 ) : (
-                  <label className="btn btn--primary" style={{ cursor: 'pointer' }}>
-                    <span>📸 拍攝 / 上傳毛孩正臉照</span>
+                  <label
+                    className={isRunningInference ? 'fgs-shutter-btn is-busy' : 'fgs-shutter-btn'}
+                    aria-label="拍攝或上傳毛孩正臉照片"
+                  >
+                    <span className="fgs-shutter-btn__core" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                      </svg>
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -731,10 +753,16 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
 
                 <button
                   type="button"
-                  className="fgs-region-pill"
+                  className="fgs-region-pill fgs-viewfinder__flip"
                   onClick={() => void handleFlipCamera()}
+                  aria-label={facingMode === 'environment' ? '切換前鏡' : '切換後鏡'}
                 >
-                  🔄 {facingMode === 'environment' ? '切換前鏡' : '切換後鏡'}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                    <path d="M23 4v6h-6" />
+                    <path d="M1 20v-6h6" />
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                  </svg>
+                  <span>{facingMode === 'environment' ? '前鏡' : '後鏡'}</span>
                 </button>
               </div>
             </div>

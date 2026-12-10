@@ -128,7 +128,10 @@ export const HydrationMeterBar: React.FC<HydrationMeterBarProps> = ({
           className="hydration-meter__delta mono-val"
           aria-hidden="true"
         >
-          💧 +{deltaSplash.amount} ml
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+          </svg>
+          +{deltaSplash.amount} ml
         </span>
       )}
 

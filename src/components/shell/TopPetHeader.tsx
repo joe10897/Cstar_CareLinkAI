@@ -190,7 +190,13 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             className="desktop-mode-link"
             onClick={onOpenWidgets}
           >
-            🧩 桌面 Widgets
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" style={{ marginRight: '5px', verticalAlign: '-2px' }} aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            桌面 Widgets
           </button>
         )}
         {showInstallBtn && (
@@ -200,7 +206,11 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             onClick={handleInstallClick}
             aria-label="安裝 PetPulse AI 應用程式"
           >
-            📲 安裝 App
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" style={{ marginRight: '5px', verticalAlign: '-2px' }} aria-hidden="true">
+              <path d="M12 3v12m0 0l-4-4m4 4l4-4" />
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            安裝 App
           </button>
         )}
         {isAuthenticated ? (
@@ -286,7 +296,12 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
                   aria-label="開啟桌面 Widgets 與捷徑設定"
                   title="桌面 Widgets 與快捷小工具"
                 >
-                  🧩
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                  </svg>
                 </button>
               )}
               {showInstallBtn && (

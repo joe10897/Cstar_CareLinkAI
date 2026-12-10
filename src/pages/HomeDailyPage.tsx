@@ -87,7 +87,6 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
   const [careLog, setCareLog] = useState<DailyCareLog>(() =>
     carelinkStore.getDailyCareLog(selectedPet.id)
   );
-  const [bannerVisible, setBannerVisible] = useState(true);
   const [subqDrawerOpen, setSubqDrawerOpen] = useState(false);
   const [actionSheetOpen, setActionSheetOpen] = useState(false);
   const [uploadedMemoThumb, setUploadedMemoThumb] = useState<string | null>(null);
@@ -133,7 +132,6 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
     setWaterBounceSeq((s) => s + 1);
     const nextWater = Math.min(400, careLog.water_ml + amountMl);
     updateLog({ water_ml: nextWater });
-    setBannerVisible(true);
     if (nextWater >= careLog.water_target_ml) {
       onTriggerConfirm();
       onNotify(
@@ -195,57 +193,8 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
       : '無疼痛徵兆';
 
   return (
-    <>
-      {bannerVisible && (
-        <div className="stitch-toast-banner" role="status">
-          <div className="stitch-toast-banner__left">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-landmark-whisker-dot)" strokeWidth="2.4" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-            <span className="stitch-toast-banner__text mono-val">
-              飲水已達 {waterRatioPct}% ‧ 皮下輸液 {careLog.subq_fluid_ml}ml 已記帳
-            </span>
-          </div>
-          <button
-            type="button"
-            className="stitch-toast-close"
-            aria-label="關閉頂部狀態橫幅"
-            onClick={() => setBannerVisible(false)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      )}
-
-      <div className="stitch-haptic-row">
-        <button
-          type="button"
-          className="stitch-haptic-pill"
-          onClick={() => {
-            onToggleHaptic();
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand-primary)" strokeWidth="2.1" aria-hidden="true">
-            <rect x="6" y="4" width="12" height="16" rx="2" />
-            <path d="M2 8v8M22 8v8" />
-          </svg>
-          <span>觸覺與提示音：{hapticEnabled ? '開啟中' : '已靜音'}</span>
-          <span
-            className={
-              hapticEnabled ? 'stitch-pet-dot' : 'stitch-pet-dot stitch-pet-dot--warn'
-            }
-            aria-hidden="true"
-          />
-        </button>
-        <Link to="/app/feedback" className="stitch-haptic-note mono-val" style={{ textDecoration: 'underline' }}>
-          {hasSubmittedSurvey ? '已填封測回饋 ✓' : `封測回饋 (${user?.invite_code_used || 'BETA'}) →`}
-        </Link>
-      </div>
-
-      {/* 1. Compact Pet Status Row Card (Matches stitch_export/_/screen.png) */}
+    <div className="home-daily-stack">
+      {/* 1. Compact Pet Status Row Card */}
       <section className="stitch-card" aria-labelledby="home-pet-status-heading">
         <div className="stitch-pet-row">
           <div className="stitch-pet-identity">
@@ -406,7 +355,10 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
             className="stitch-quick-add stitch-quick-add--water"
             onClick={() => handleAddWater(50)}
           >
-            💧 + 快捷 +50ml
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+            </svg>
+            +50ml 喝水
           </button>
         </div>
 
@@ -460,10 +412,10 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
         </div>
       </section>
 
-      {/* 4. Collapsible Clinical Accordions (Closed by default to preserve Stitch clean cadence) */}
+      {/* 4. Collapsible Clinical Accordions (Closed by default for clean breathing room) */}
       <div className="stitch-list-head">
-        <span className="stitch-list-title">進階日常病歷與觀察 (可折疊詳看)</span>
-        <span className="stitch-list-count mono-val">3 個分類</span>
+        <span className="stitch-list-title">日常醫療照護明細</span>
+        <span className="stitch-list-count mono-val">點擊展開</span>
       </div>
 
       <section aria-label="日常醫療打卡明細">
@@ -680,24 +632,56 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
         </details>
       </section>
 
-      {onOpenWidgets && (
-        <section className="stitch-card" aria-label="桌面健康小組件快速設定" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '13.5px', fontWeight: 700 }}>🧩 桌面健康小工具 (Desktop Widgets)</div>
-            <div className="brand-subtitle">釘選懸浮迷你小窗、Win11 資訊卡與長按一鍵開相機</div>
+      {/* 5. Consolidated Quiet Utility & Widgets Footer */}
+      <section className="home-utility-footer" aria-label="快捷工具與回饋設定">
+        {onOpenWidgets && (
+          <div className="home-utility-footer__row">
+            <div style={{ minWidth: 0 }}>
+              <div className="home-utility-footer__title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand-primary)" strokeWidth="2.1" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+                <span>桌面健康小工具</span>
+              </div>
+              <div className="brand-subtitle">釘選懸浮小窗或設定桌面快捷鍵</div>
+            </div>
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={() => {
+                onTriggerTap();
+                onOpenWidgets();
+              }}
+            >
+              管理小工具
+            </button>
           </div>
+        )}
+
+        <div className="stitch-haptic-row home-utility-footer__meta">
           <button
             type="button"
-            className="btn btn--primary btn--sm"
-            onClick={() => {
-              onTriggerTap();
-              onOpenWidgets();
-            }}
+            className="stitch-haptic-pill"
+            onClick={() => onToggleHaptic()}
           >
-            加入桌面
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand-primary)" strokeWidth="2.1" aria-hidden="true">
+              <rect x="6" y="4" width="12" height="16" rx="2" />
+              <path d="M2 8v8M22 8v8" />
+            </svg>
+            <span>提示音：{hapticEnabled ? '開啟' : '靜音'}</span>
+            <span
+              className={hapticEnabled ? 'stitch-pet-dot' : 'stitch-pet-dot stitch-pet-dot--warn'}
+              aria-hidden="true"
+            />
           </button>
-        </section>
-      )}
+          <Link to="/app/feedback" className="stitch-haptic-note mono-val" style={{ textDecoration: 'underline' }}>
+            {hasSubmittedSurvey ? '已填封測回饋 ✓' : `封測回饋 (${user?.invite_code_used || 'BETA'}) →`}
+          </Link>
+        </div>
+      </section>
 
       <BottomSheetDrawer
         open={subqDrawerOpen}
@@ -768,6 +752,6 @@ export const HomeDailyPage: React.FC<HomeDailyPageProps> = ({
           onNotify(`已發起預審推播 (${ref.share_token})`, clinic.name);
         }}
       />
-    </>
+    </div>
   );
 };
