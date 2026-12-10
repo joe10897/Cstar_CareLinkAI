@@ -390,6 +390,17 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
           />
         </label>
       </section>
+
+      {/* 5. Medical Compliance Disclaimer (Settings Page Only) */}
+      <footer className="compliance-banner">
+        <div>
+          <strong>PetPulse AI 醫療法規遵循聲明（符合《獸醫師法》規範）</strong>
+          <p>
+            本系統提供之臉部 48 點視覺疼痛初篩、紙本血檢 OCR 趨勢與 AI 問診分流，僅供居家健康追蹤與就醫參考，不構成執業獸醫師臨床診斷。
+          </p>
+        </div>
+        <span className="engine-badge mono-val">Cloudflare Workers AI</span>
+      </footer>
     </>
   );
 };
