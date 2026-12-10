@@ -9,16 +9,19 @@
 **以可解釋 48 點無尺度幾何初篩 × 跨院紙本血檢 OCR 雙軌圖 × 48 小時免登入獸醫摘要包，打造從居家照護到診間預審的伴侶動物健康生態微服務**
 
 [![Live App](https://img.shields.io/badge/Live%20Production-petpulse--ai.842679135jjj.workers.dev-1F4E3D?style=flat-square&logo=cloudflare&logoColor=white)](https://petpulse-ai.842679135jjj.workers.dev)
+[![Interactive Finals Deck](https://img.shields.io/badge/Finals%20Deck-Live%20HTML5-0EA5E9?style=flat-square&logo=googlechrome&logoColor=white)](https://petpulse-ai.842679135jjj.workers.dev/deck/)
 [![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-1F4E3D?style=flat-square&logo=react&logoColor=white)](package.json)
 [![Workers AI Vision](https://img.shields.io/badge/Real%20AI-Cloudflare%20Workers%20AI%20Vision-0EA5E9?style=flat-square)](workers/api-gateway.ts)
 [![Cloudflare Workers + D1](https://img.shields.io/badge/Cloud%20Stack-Workers%20%2B%20D1%20SQLite-F38020?style=flat-square&logo=cloudflare&logoColor=white)](wrangler.toml)
 [![Compliance](https://img.shields.io/badge/%E5%90%88%E8%A6%8F%E5%AE%9A%E4%BD%8D-%E5%9A%B4%E5%AE%88%E3%80%8A%E7%8D%B8%E9%86%AB%E5%B8%AB%E6%B3%95%E3%80%8B%E9%9D%9E%E8%A8%BA%E6%96%B7%E5%88%86%E6%B5%81-B45309?style=flat-square)](#合規邊界與誠實揭露聲明)
 
-### 線上實機體驗與 20–30 位封測入口
+### 線上實機體驗與決賽互動簡報入口
 
-* **正式雲端網址**：**[https://petpulse-ai.842679135jjj.workers.dev](https://petpulse-ai.842679135jjj.workers.dev)**
+* **正式雲端 App 網址（PWA 可安裝）**：**[https://petpulse-ai.842679135jjj.workers.dev](https://petpulse-ai.842679135jjj.workers.dev)**
+* **線上決賽互動簡報（16:9 HTML5 版）**：**[https://petpulse-ai.842679135jjj.workers.dev/deck/](https://petpulse-ai.842679135jjj.workers.dev/deck/)** （別名 `/deck`、`/deck.html`、`/PetPulse%20AI-%E6%B1%BA%E8%B3%BD%E4%BA%92%E5%8B%95%E7%B0%A1%E5%A0%B1.html`）
 * **完整登錄與封測系統**：支援 Email + 密碼（PBKDF2-SHA256 加密）受邀註冊（通用碼 `PETPULSE2026`、評審碼 `CSTAR2026`、30 組獨立追蹤碼 `PP-01`–`PP-30`）與一鍵展示沙盒。
-* **真實多模態 AI 模型**：由 Cloudflare Workers AI（`Llama 4 Scout 17B Vision` 主引擎 + `Mistral Small 3.1 24B Vision` 自動備援，並相容 `Gemini 2.5 Flash` 金鑰升級）即時執行犬貓正面照片疼痛視覺評估、紙本血檢 OCR 與個人化病歷智慧分流問診。
+* **真實多模態 AI 模型（5 大視覺與問診引擎）**：由 Cloudflare Workers AI（`Llama 4 Scout 17B Vision` 主引擎 + `Mistral Small 3.1 24B Vision` 自動備援，並相容 `Gemini 2.5 Flash` 金鑰升級）即時執行：**貓臉 48 點疼痛評估（直開相機＋輔助線）**、**跨院紙本血檢 OCR**、**拍水碗剩餘水量視覺估算**、**拍飼料／罐頭成分表 AI 安全鑑定（內建 AAFCO 公版營養比例）**，以及**個人化病歷智慧分流問診**。
+* **急診查找、飲水雙模式與桌面 Widgets**：支援 **附近 24H 急診與貓專科動物醫院 GPS 定位／撥號／Google Maps 導航**、**飲水雙版本切換（一般容器拍水碗 vs. 醫療精準 ml）與液態動畫進度條**、**餐食分類克數記錄（乾糧／主食罐／濕食／凍乾）**，以及 **Windows 11 / Edge Adaptive Cards Widgets、Chrome Document PiP 置頂小窗與長按快開相機捷徑**。
 * **全量用戶資料入庫與匯出**：每位測試者的毛孩檔案、每日打卡、FGS 掃描與影像、血檢 OCR、AI 問診紀錄、行為軌跡（`user_events`）與 90 秒滿意度／Van Westendorp 定價問卷（`/app/feedback`）全數持久化於 Cloudflare D1，並可於管理員後台（`/admin/beta-analytics`）一鍵匯出 Excel 相容 CSV 與完整 JSON。
 
 [核心痛點與切入策略](#一為什麼做核心痛點與分期定位) •
@@ -258,10 +261,12 @@ node scripts/generate-cstar-pdf.mjs
 
 ---
 
-## 六、C★STAR 提案簡報、影片與企劃文件
+## 六、C★STAR 決賽簡報、影片與企劃文件
 
-本倉庫已同步收納 2026 第 12 屆 C★STAR 創意創新創客大賽完整交付套件（位於 [`submission/`](submission) 目錄，均已移除個人學號與校系可識別資訊）：
+本倉庫已同步收納 2026 第 12 屆 C★STAR 創意創新創客大賽完整交付與決賽簡報套件（位於 [`submission/`](submission) 目錄）：
 
+* **線上決賽互動簡報（Live HTML5 Edition）**：**[https://petpulse-ai.842679135jjj.workers.dev/deck/](https://petpulse-ai.842679135jjj.workers.dev/deck/)**（原始檔：[`submission/PetPulse AI-決賽互動簡報.html`](submission/PetPulse%20AI-%E6%B1%BA%E8%B3%BD%E4%BA%92%E5%8B%95%E7%B0%A1%E5%A0%B1.html) / Edge CDN 路徑：[`public/deck/index.html`](public/deck/index.html)）
+* **決賽上傳簡報 PDF & 全動畫版簡報 PPTX**：[`submission/PetPulse AI-決賽簡報.pdf`](submission/PetPulse%20AI-%E6%B1%BA%E8%B3%BD%E7%B0%A1%E5%A0%B1.pdf)、[`submission/PetPulse AI-決賽簡報_全動畫版.pptx`](submission/PetPulse%20AI-%E6%B1%BA%E8%B3%BD%E7%B0%A1%E5%A0%B1_%E5%85%A8%E5%8B%95%E7%95%AB%E7%89%88.pptx)、[`submission/PetPulse AI-決賽2分鐘講稿與4分鐘Q&A實戰手冊.md`](submission/PetPulse%20AI-%E6%B1%BA%E8%B3%BD2%E5%88%86%E9%90%98%E8%AC%9B%E7%A8%BF%E8%88%874%E5%88%86%E9%90%98Q&A%E5%AF%A6%E6%88%B0%E6%89%8B%E5%86%8A.md)
 * **10 頁 16:9 旗艦科技商品提案簡報 PDF（`7.04 MB`）**：[`submission/cstar_assets/黃澤然_PetPulse_AI_CStar提案簡報_16x9.pdf`](submission/cstar_assets/黃澤然_PetPulse_AI_CStar提案簡報_16x9.pdf)
 * **5 頁 A4 正式修訂企劃書 PDF（`3.49 MB`）**：[`submission/黃澤然_PetPulse_AI_全齡犬貓疼痛視覺初篩與健康生態微服務.pdf`](submission/黃澤然_PetPulse_AI_全齡犬貓疼痛視覺初篩與健康生態微服務.pdf)
 * **60 秒 Full-HD 產品發表展示影片（1080p / 8 幕運鏡 / 四和弦環境配樂）**：[`submission/cstar_assets/video/PetPulse_AI_CStar_Product_Demo_1080p.mp4`](submission/cstar_assets/video/PetPulse_AI_CStar_Product_Demo_1080p.mp4)
