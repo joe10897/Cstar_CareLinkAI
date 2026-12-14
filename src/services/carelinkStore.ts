@@ -17,6 +17,7 @@ import {
   type FGSScores,
 } from '../utils/fgsGeometryCalculator';
 import { apiClient } from './apiClient';
+import type { PetFeaturePassport } from '../types/petPassport';
 
 export interface PetProfile {
   id: string;
@@ -34,6 +35,8 @@ export interface PetProfile {
   baseline_landmarks: FGSLandmarkPoint[];
   baseline_metrics: FGSGeometricMetrics;
   baseline_image_url: string;
+  trait_passport?: PetFeaturePassport | null;
+  passport_completed?: boolean;
   created_at: string;
 }
 
@@ -447,6 +450,35 @@ function createInitialPets(): PetProfile[] {
       baseline_landmarks: baselineLandmarks,
       baseline_metrics: baselineAnalysis.metrics,
       baseline_image_url: CARELINK_ASSETS.misoAvatar,
+      passport_completed: true,
+      trait_passport: {
+        version: 1,
+        frontFaceImageUrl: CARELINK_ASSETS.misoAvatar,
+        captureEnvironment: '主臥室溫暖柔和光源，健康放鬆狀態',
+        aiExtractedSummary: '長毛布偶貓個體基準：耳根具蓬鬆飾毛、長鬍鬚尾端自然微垂。',
+        traits: [
+          {
+            id: 'trait-miso-whisker',
+            region: 'whisker',
+            label: '長鬍鬚尾端天生自然微幅下垂弧度',
+            status: 'congenital',
+            excludeFromPainScore: true,
+            normalRange: {
+              relaxed: '長鬍鬚向外伸展且中後段自然輕微下垂',
+              alertOrEating: '進食罐頭或注視逗貓棒時會微幅向前集中',
+              symmetryNote: '左右側臉略偏時視覺下垂角度會有 5–10 度差',
+            },
+            updatedAt: '2026-12-01T10:00:00Z',
+          },
+        ],
+        normalRangesSummary: {
+          whiskers: '較長且尾端柔和自然微垂，放鬆時不繃直向前',
+          ears: '耳根被長毛半覆蓋，雙耳平時自然朝前微開',
+          eyes: '深藍圓眼，平時柔和放鬆、睡意時微半瞇',
+          muzzleAndNose: '深褐色重點面具紋理與飽滿白色頰墊',
+        },
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
       created_at: '2026-08-10T09:00:00Z',
     },
     {
@@ -465,6 +497,34 @@ function createInitialPets(): PetProfile[] {
       baseline_landmarks: baselineLandmarks,
       baseline_metrics: baselineAnalysis.metrics,
       baseline_image_url: CARELINK_ASSETS.latteAvatar,
+      passport_completed: true,
+      trait_passport: {
+        version: 1,
+        frontFaceImageUrl: CARELINK_ASSETS.latteAvatar,
+        captureEnvironment: '客廳自然散射光，平靜趴臥',
+        aiExtractedSummary: '橘貓短毛個體基準：鼻頭帶有天生微色素斑點與左耳剪耳缺角。',
+        traits: [
+          {
+            id: 'trait-latte-nose',
+            region: 'nose_muzzle',
+            label: '鼻頭固定黑色小斑點',
+            status: 'congenital',
+            excludeFromPainScore: true,
+            normalRange: {
+              relaxed: '粉橘鼻頭偏右側有穩定黑色素斑點',
+              symmetryNote: '口鼻左右橘白分界本就不對稱',
+            },
+            updatedAt: '2026-12-01T10:00:00Z',
+          },
+        ],
+        normalRangesSummary: {
+          whiskers: '短毛臉頰鬍鬚平直向外自然微微下垂',
+          ears: '雙耳自然立正向前，左耳尖具穩定剪耳缺角',
+          eyes: '休憩時眼神柔和，強光下略微半瞇',
+          muzzleAndNose: '粉橘鼻頭帶天生固定斑點，口唇線自然閉合',
+        },
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
       created_at: '2026-08-18T11:20:00Z',
     },
     {
@@ -483,6 +543,21 @@ function createInitialPets(): PetProfile[] {
       baseline_landmarks: baselineLandmarks,
       baseline_metrics: baselineAnalysis.metrics,
       baseline_image_url: CARELINK_ASSETS.yuanyuanAvatar,
+      passport_completed: true,
+      trait_passport: {
+        version: 1,
+        frontFaceImageUrl: CARELINK_ASSETS.yuanyuanAvatar,
+        captureEnvironment: '書房窗邊散射光，安靜坐姿',
+        aiExtractedSummary: '赤柴犬個體基準：雙三角立耳自然微向前傾。',
+        traits: [],
+        normalRangesSummary: {
+          whiskers: '短硬鬍鬚向外散開，無向下緊貼',
+          ears: '天然立耳微向前傾，非疼痛飛機耳',
+          eyes: '杏仁狀深褐色雙眼，開合自然對稱',
+          muzzleAndNose: '黑色鼻頭與微上揚嘴角弧度',
+        },
+        updatedAt: '2026-12-01T10:00:00Z',
+      },
       created_at: '2026-09-01T10:00:00Z',
     },
   ];
@@ -906,16 +981,27 @@ class CareLinkDataService {
     metrics: FGSGeometricMetrics,
     imageUrl: string
   ): PetProfile[] {
-    const pets = this.getPets().map((pet) =>
-      pet.id === petId
-        ? {
-            ...pet,
-            baseline_landmarks: landmarks,
-            baseline_metrics: metrics,
-            baseline_image_url: imageUrl,
-          }
-        : pet
-    );
+    let updatedPassport: PetFeaturePassport | undefined;
+    const pets = this.getPets().map((pet) => {
+      if (pet.id !== petId) return pet;
+      const nextAvatar = imageUrl || pet.baseline_image_url;
+      if (pet.trait_passport) {
+        updatedPassport = {
+          ...pet.trait_passport,
+          frontFaceImageUrl: nextAvatar.startsWith('data:')
+            ? pet.trait_passport.frontFaceImageUrl
+            : nextAvatar,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      return {
+        ...pet,
+        baseline_landmarks: landmarks,
+        baseline_metrics: metrics,
+        baseline_image_url: nextAvatar,
+        trait_passport: updatedPassport ?? pet.trait_passport,
+      };
+    });
     saveJsonToStorage(STORAGE_KEYS.PETS, pets);
     if (this.isCloudHydrated) {
       void apiClient
@@ -923,8 +1009,74 @@ class CareLinkDataService {
           baseline_landmarks: landmarks,
           baseline_metrics: metrics,
           baseline_image_url: imageUrl.startsWith('data:') ? undefined : imageUrl,
+          trait_passport: updatedPassport,
         })
         .catch(() => null);
+    }
+    return pets;
+  }
+
+  public async updatePetPassport(
+    petId: string,
+    passport: PetFeaturePassport,
+    extra?: {
+      passportCompleted?: boolean;
+      baselineLandmarks?: FGSLandmarkPoint[];
+      baselineMetrics?: FGSGeometricMetrics;
+      name?: string;
+      species?: 'cat' | 'dog';
+      breed?: string;
+      ageLabel?: string;
+      coatLength?: 'short' | 'long';
+    }
+  ): Promise<PetProfile[]> {
+    const now = new Date().toISOString();
+    const nextPassport: PetFeaturePassport = {
+      ...passport,
+      version: 1,
+      updatedAt: now,
+    };
+
+    const pets = this.getPets().map((pet) => {
+      if (pet.id !== petId) return pet;
+      const nextName = extra?.name?.trim() ? extra.name.trim() : pet.name;
+      const nextShort = nextName.split(/[（(]/)[0].trim().slice(0, 12) || pet.short_name;
+      return {
+        ...pet,
+        name: nextName,
+        short_name: nextShort,
+        species: extra?.species || pet.species,
+        breed: extra?.breed?.trim() ? extra.breed.trim() : pet.breed,
+        age_label: extra?.ageLabel?.trim() ? extra.ageLabel.trim() : pet.age_label,
+        coat_length: extra?.coatLength || pet.coat_length,
+        baseline_landmarks: extra?.baselineLandmarks || pet.baseline_landmarks,
+        baseline_metrics: extra?.baselineMetrics || pet.baseline_metrics,
+        baseline_image_url:
+          nextPassport.frontFaceImageUrl && !nextPassport.frontFaceImageUrl.startsWith('data:')
+            ? nextPassport.frontFaceImageUrl
+            : pet.baseline_image_url,
+        trait_passport: nextPassport,
+        passport_completed: extra?.passportCompleted ?? true,
+      };
+    });
+    saveJsonToStorage(STORAGE_KEYS.PETS, pets);
+
+    if (this.isCloudHydrated) {
+      await apiClient.updatePetPassport(petId, {
+        name: extra?.name,
+        species: extra?.species,
+        breed: extra?.breed,
+        age_label: extra?.ageLabel,
+        coat_length: extra?.coatLength,
+        trait_passport: nextPassport,
+        passport_completed: extra?.passportCompleted ?? true,
+        baseline_landmarks: extra?.baselineLandmarks,
+        baseline_metrics: extra?.baselineMetrics,
+        baseline_image_url:
+          nextPassport.frontFaceImageUrl && !nextPassport.frontFaceImageUrl.startsWith('data:')
+            ? nextPassport.frontFaceImageUrl
+            : undefined,
+      });
     }
     return pets;
   }

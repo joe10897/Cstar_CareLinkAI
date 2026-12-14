@@ -23,7 +23,7 @@ export function useR2Upload() {
 
   const uploadImageToR2 = async (
     file: File,
-    category: 'fgs-scan' | 'blood-test' | 'daily-care' | 'triage-chat',
+    category: 'fgs-scan' | 'blood-test' | 'daily-care' | 'triage-chat' | 'pet-passport',
     petId: string
   ): Promise<R2UploadResult> => {
     setIsUploading(true);

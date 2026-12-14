@@ -3627,3 +3627,235 @@ textarea.input-field {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===================================================================
+   Pet Feature Passport — Multi-Layer Sheets, Onboarding & Quality Gate
+   =================================================================== */
+
+.sheet-backdrop--layer-2 {
+  z-index: 100;
+  background-color: rgba(15, 23, 21, 0.56);
+}
+
+.sheet-backdrop--layer-3 {
+  z-index: 110;
+  background-color: rgba(15, 23, 21, 0.66);
+}
+
+.sheet-panel--layer-2 {
+  max-height: 82vh;
+  border-top: 2px solid rgba(11, 102, 72, 0.25);
+}
+
+.sheet-panel--layer-3 {
+  max-height: 76vh;
+  border-top: 2px solid var(--color-brand-primary);
+}
+
+.passport-onboarding-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+  padding-bottom: 32px;
+}
+
+.passport-step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.passport-step-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.passport-step-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-paper-2);
+  color: var(--color-text-muted);
+}
+
+.passport-step-pill.is-active {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: #fff;
+}
+
+.passport-upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 22px 16px;
+  border-radius: var(--radius-lg);
+  border: 1.5px dashed rgba(11, 102, 72, 0.4);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.06), rgba(16, 185, 129, 0.02));
+  cursor: pointer;
+  min-height: 152px;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.passport-upload-dropzone:hover {
+  border-color: var(--color-brand-primary);
+  background: rgba(16, 185, 129, 0.09);
+}
+
+.passport-avatar-preview {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid var(--color-brand-primary);
+  box-shadow: 0 4px 12px rgba(11, 102, 72, 0.18);
+  flex-shrink: 0;
+}
+
+.passport-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.passport-check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.trait-card {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-border-subtle);
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.trait-card:hover {
+  border-color: var(--color-brand-primary);
+}
+
+.trait-card:active {
+  transform: scale(0.99);
+}
+
+.trait-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trait-card__meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.trait-status-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.trait-status-btn {
+  text-align: left;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border-subtle);
+  background: var(--color-paper-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  min-height: 58px;
+}
+
+.trait-status-btn.is-selected {
+  border-color: var(--color-brand-primary);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.trait-status-btn strong {
+  font-size: 12.5px;
+  color: var(--color-text-main);
+}
+
+.trait-status-btn span {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.trait-range-trigger {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed rgba(11, 102, 72, 0.35);
+  background: rgba(16, 185, 129, 0.05);
+  cursor: pointer;
+  min-height: 52px;
+}
+
+.fgs-gate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid;
+}
+
+.fgs-gate-card--reject {
+  background: #fef2f2;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+.fgs-gate-card--caution {
+  background: #fffbeb;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.fgs-passport-applied-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(11, 102, 72, 0.25);
+}

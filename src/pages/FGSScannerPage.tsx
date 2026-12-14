@@ -22,6 +22,16 @@ import {
 } from '../services/carelinkStore';
 import { apiClient, type FgsAiAnalysisResponse } from '../services/apiClient';
 import { useR2Upload } from '../hooks/useR2Upload';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  QUALITY_REASON_LABELS,
+  TRAIT_REGION_LABELS,
+  createEmptyPassport,
+  type PetFeaturePassport,
+  type PetIndividualTrait,
+  type SuspectedNewChange,
+} from '../types/petPassport';
+import { PetPassportDrawer, TraitEditorSheet } from '../components/widgets/PetPassportSheets';
 
 export interface FGSScannerPageProps {
   selectedPet: PetProfile;
@@ -63,6 +73,7 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { refreshWorkspace } = useAuth();
   const { uploadImageToR2 } = useR2Upload();
 
   const [themeMode, setThemeMode] = useState<CanvasThemeMode>('darkroom');
@@ -101,13 +112,23 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [guideVisible, setGuideVisible] = useState<boolean>(true);
   const lastCameraTriggerRef = useRef<string>('');
+  const [passportDrawerOpen, setPassportDrawerOpen] = useState<boolean>(false);
+  const [pendingChangeTrait, setPendingChangeTrait] = useState<PetIndividualTrait | null>(null);
+  const [changeEditorOpen, setChangeEditorOpen] = useState<boolean>(false);
 
   const geoEval = calculateFGSGeometryAndScores(landmarks, selectedPet.baseline_metrics);
+
+  const isHardRejected = Boolean(
+    aiReport && (!aiReport.can_score || aiReport.quality_gate?.level === 'hard_reject')
+  );
+  const isSoftCaution = Boolean(
+    aiReport && !isHardRejected && aiReport.quality_gate?.level === 'soft_caution'
+  );
 
   // If Real Vision AI has analyzed this photo and the user hasn't manually dragged landmarks yet,
   // display the Vision AI's real AU scores & findings; once dragged, immediately recalculate live!
   const effectiveScores: FGSScores =
-    aiReport && !hasManualEdit
+    aiReport && aiReport.scores && !hasManualEdit
       ? {
           ear: Math.min(2, Math.max(0, aiReport.scores.ear)) as 0 | 1 | 2,
           orbital: Math.min(2, Math.max(0, aiReport.scores.orbital)) as 0 | 1 | 2,
@@ -143,9 +164,16 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
         coatLength: selectedPet.coat_length === 'long' ? 'long' : 'short',
       });
 
+      const safeScoresForProjection = res.scores || {
+        ear: 0,
+        orbital: 0,
+        muzzle: 0,
+        whisker: 0,
+        head: 0,
+      };
       const projected = createLandmarksFromVisionAssessment(
         res.face_box,
-        res.scores,
+        safeScoresForProjection,
         res.confidence
       );
       setLandmarks(projected);
@@ -159,14 +187,19 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
         isRealAi: true,
       });
       onTriggerConfirm?.();
-      if (!res.animal_detected) {
+      if (!res.can_score || res.quality_gate?.level === 'hard_reject') {
         onNotify?.(
-          'AI 視覺模型未在相片中偵測到清晰犬貓臉部',
-          '請重新上傳正面清晰寵物照片以確保準確度'
+          '拍攝條件不足，無法安全判讀 FGS 分數',
+          res.quality_gate?.retake_guidance || '請依畫面提示重新拍攝清晰正面照片'
+        );
+      } else if (res.quality_gate?.level === 'soft_caution') {
+        onNotify?.(
+          `真實 AI 分析完成（含拍攝提醒）：FGS ${res.scores?.total ?? 0}/10`,
+          res.quality_gate.retake_guidance
         );
       } else {
         onNotify?.(
-          `真實 AI 視覺分析完成：FGS ${res.scores.total}/10`,
+          `真實 AI 視覺分析完成：FGS ${res.scores?.total ?? 0}/10`,
           `${res.model.split('/').pop()} · 耗時 ${res.latencyMs}ms · 置信度 ${Math.round(res.confidence * 100)}%`
         );
       }
@@ -386,8 +419,41 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
     onTriggerConfirm?.();
     onNotify?.(
       `已將目前 48 點儲存為「${selectedPet.short_name || selectedPet.name}」的 0 分健康基線`,
-      '已同步寫入 Cloudflare D1 雲端檔案'
+      '毛孩正面基準頭像與基線指標已同步寫入雲端檔案'
     );
+  };
+
+  const handleOpenAddSuspectedChange = (change: SuspectedNewChange): void => {
+    onTriggerTap?.();
+    setPendingChangeTrait({
+      id: `trait-obs-${Date.now().toString(36)}`,
+      region: change.region,
+      label: change.label,
+      status: 'unverified',
+      excludeFromPainScore: false,
+      normalRange: {
+        relaxed: change.note || '近期快篩新發現，待持續觀察或經獸醫評估確認',
+      },
+      updatedAt: new Date().toISOString(),
+    });
+    setChangeEditorOpen(true);
+  };
+
+  const handleSaveAddedTrait = async (trait: PetIndividualTrait): Promise<void> => {
+    const basePassport =
+      selectedPet.trait_passport || createEmptyPassport(selectedPet.baseline_image_url);
+    const nextPassport: PetFeaturePassport = {
+      ...basePassport,
+      traits: [trait, ...basePassport.traits.filter((t) => t.id !== trait.id)],
+      updatedAt: new Date().toISOString(),
+    };
+    await carelinkStore.updatePetPassport(selectedPet.id, nextPassport, {
+      passportCompleted: true,
+    });
+    await refreshWorkspace();
+    onPetUpdated();
+    onTriggerConfirm?.();
+    onNotify?.(`已將「${trait.label}」加入個體特徵護照`, '下次快篩時 AI 將自動比對這項紀錄');
   };
 
   const handleSaveRecordToStore = (): void => {
@@ -827,103 +893,228 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
       <section className="fgs-overlapping-sheet" aria-labelledby="fgs-score-heading">
         <div className="fgs-sheet-handle" aria-hidden="true" />
 
-        {aiReport && !aiReport.animal_detected && (
-          <div
-            className="stitch-subbox"
-            role="alert"
-            style={{ backgroundColor: '#FEF2F2', borderColor: '#DC2626', color: '#991B1B' }}
+        {/* Pet Feature Passport Compact Status Strip */}
+        <div className="stitch-pet-row" style={{ marginBottom: '2px' }}>
+          <span className="brand-subtitle" style={{ fontSize: '12px' }}>
+            個體護照：已登錄{' '}
+            <strong className="mono-val">{selectedPet.trait_passport?.traits.length ?? 0}</strong> 項專屬特徵
+          </span>
+          <button
+            type="button"
+            className="btn btn--sm"
+            onClick={() => {
+              onTriggerTap?.();
+              setPassportDrawerOpen(true);
+            }}
           >
-            <strong>AI 視覺偵測提醒：</strong>
-            畫面中未偵測到清楚的犬貓正臉，請上傳正面清晰寵物照片後重新分析。
-          </div>
-        )}
+            管理個體特徵護照
+          </button>
+        </div>
 
-        <div className="fgs-score-header">
-          <div>
-            <div className="pet-pill-group">
-              <h1 id="fgs-score-heading" className="fgs-score-big mono-val">
-                FGS {effectiveScores.total}/10
-              </h1>
-              <span
-                className={
-                  effectiveUrgency === 'red'
-                    ? 'status-chip status-chip--red'
-                    : effectiveUrgency === 'yellow'
-                      ? 'status-chip status-chip--yellow'
-                      : 'status-chip status-chip--green'
-                }
-              >
-                {effectiveUrgency === 'red'
-                  ? '疼痛紅燈警示'
-                  : effectiveUrgency === 'yellow'
-                    ? '輕度緊繃觀察'
-                    : '綠色安全觀察'}
-              </span>
-            </div>
-            <p className="brand-subtitle" style={{ marginTop: '4px' }}>
-              {effectiveObservation}
+        {/* Tier 1: Hard Reject Card — Never guess a fake pain score */}
+        {isHardRejected && aiReport ? (
+          <div className="fgs-gate-card fgs-gate-card--reject" role="alert">
+            <h1 id="fgs-score-heading" style={{ fontSize: '18px', fontWeight: 800 }}>
+              拍攝條件不足，無法判讀
+            </h1>
+            <p style={{ fontSize: '13.5px', lineHeight: 1.55 }}>
+              {aiReport.quality_gate.retake_guidance || aiReport.visual_findings}
             </p>
-          </div>
-
-          <div className="fgs-conf-box">
-            <span className="fgs-conf-box__label">置信度</span>
-            <strong className="fgs-conf-box__val mono-val">{avgConfPct}%</strong>
-          </div>
-        </div>
-
-        {/* Action Unit Progress Deconstruction Box */}
-        <div className="fgs-au-card">
-          <div className="stitch-pet-row">
-            <span className="stitch-list-title">表情動作單元解構 (FGS 5-AU)</span>
-            <span className="stitch-list-count mono-val">
-              {inferenceMeta.provider}
-              {inferenceMeta.latencyMs > 0 ? ` · ${inferenceMeta.latencyMs}ms` : ''}
-            </span>
-          </div>
-
-          <div className="au-meter-list">
-            <div className="au-meter-row">
-              <div className="au-meter-head">
-                <span className="fgs-au-label">
-                  <span className="fgs-dot fgs-dot--ear" aria-hidden="true" />
-                  雙耳位置 (Ear Position · {geoEval.metrics.meanEarAngleDeg}°)
-                </span>
-                <span className="mono-val">{effectiveScores.ear} / 2</span>
+            {aiReport.quality_gate.reasons.length > 0 && (
+              <div className="pet-pill-group">
+                {aiReport.quality_gate.reasons.map((r) => (
+                  <span key={r} className="status-chip status-chip--red">
+                    {QUALITY_REASON_LABELS[r] || r}
+                  </span>
+                ))}
               </div>
-              <div className="au-meter-track">
-                <div className="au-meter-fill--ear" style={{ width: `${earFillPct}%` }} />
+            )}
+            <p style={{ fontSize: '12px', opacity: 0.9 }}>
+              為避免把環境光影、閃光燈反光或打哈欠瞬間誤判為毛孩疼痛，系統不會勉強輸出 FGS 分數。
+            </p>
+            <div className="split-grid-2">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  onTriggerTap?.();
+                  void startLiveCamera(facingMode);
+                }}
+              >
+                開啟輔助線相機重拍
+              </button>
+              <label className="btn" style={{ cursor: 'pointer' }}>
+                <span>重新選擇清晰照片</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={isRunningInference}
+                  onChange={(e) => void handleFileUpload(e)}
+                />
+              </label>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Tier 2: Soft Caution Card — Score shown with explicit uncertainty reminder */}
+            {isSoftCaution && aiReport && (
+              <div className="fgs-gate-card fgs-gate-card--caution" role="status">
+                <div className="stitch-pet-row">
+                  <strong style={{ fontSize: '13.5px' }}>拍攝條件提醒 · 結果僅供參考</strong>
+                  <button
+                    type="button"
+                    className="btn btn--sm"
+                    onClick={() => {
+                      onTriggerTap?.();
+                      void startLiveCamera(facingMode);
+                    }}
+                  >
+                    補拍更清晰照片
+                  </button>
+                </div>
+                <p style={{ fontSize: '12.5px', lineHeight: 1.45 }}>
+                  {aiReport.quality_gate.retake_guidance}
+                </p>
+                {aiReport.quality_gate.reasons.length > 0 && (
+                  <div className="pet-pill-group">
+                    {aiReport.quality_gate.reasons.map((r) => (
+                      <span key={r} className="status-chip status-chip--yellow">
+                        {QUALITY_REASON_LABELS[r] || r}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="fgs-score-header">
+              <div>
+                <div className="pet-pill-group">
+                  <h1 id="fgs-score-heading" className="fgs-score-big mono-val">
+                    FGS {effectiveScores.total}/10
+                  </h1>
+                  <span
+                    className={
+                      effectiveUrgency === 'red'
+                        ? 'status-chip status-chip--red'
+                        : effectiveUrgency === 'yellow'
+                          ? 'status-chip status-chip--yellow'
+                          : 'status-chip status-chip--green'
+                    }
+                  >
+                    {effectiveUrgency === 'red'
+                      ? '疼痛紅燈警示'
+                      : effectiveUrgency === 'yellow'
+                        ? '輕度緊繃觀察'
+                        : '綠色安全觀察'}
+                  </span>
+                </div>
+                <p className="brand-subtitle" style={{ marginTop: '4px' }}>
+                  {effectiveObservation}
+                </p>
+              </div>
+
+              <div className="fgs-conf-box">
+                <span className="fgs-conf-box__label">置信度</span>
+                <strong className="fgs-conf-box__val mono-val">{avgConfPct}%</strong>
               </div>
             </div>
 
-            <div className="au-meter-row">
-              <div className="au-meter-head">
-                <span className="fgs-au-label">
-                  <span className="fgs-dot fgs-dot--eye" aria-hidden="true" />
-                  眼眶收緊度 (Orbital · EAR {geoEval.metrics.meanEAR.toFixed(2)})
-                </span>
-                <span className="mono-val">{effectiveScores.orbital} / 2</span>
+            {/* Individual Feature Passport Matched & Excluded Traits */}
+            {aiReport && aiReport.matched_known_traits?.length > 0 && (
+              <div className="fgs-passport-applied-card">
+                <strong style={{ fontSize: '13px', color: 'var(--color-brand-primary)' }}>
+                  已套用個體特徵護照（排除以下已知正常特徵）
+                </strong>
+                {aiReport.matched_known_traits.map((m, idx) => (
+                  <div key={`${m.trait_id}-${idx}`} style={{ fontSize: '12px', lineHeight: 1.45 }}>
+                    <strong>[{TRAIT_REGION_LABELS[m.region]}] {m.label}</strong>
+                    <span className="brand-subtitle"> — {m.exclusion_note}</span>
+                  </div>
+                ))}
               </div>
-              <div className="au-meter-track">
-                <div className="au-meter-fill--eye" style={{ width: `${orbitalFillPct}%` }} />
-              </div>
-            </div>
+            )}
 
-            <div className="au-meter-row">
-              <div className="au-meter-head">
-                <span className="fgs-au-label">
-                  <span className="fgs-dot fgs-dot--whisker" aria-hidden="true" />
-                  口鼻與鬍鬚緊張度 (Muzzle {effectiveScores.muzzle}/2 · Whisker {effectiveScores.whisker}/2 · Head {effectiveScores.head}/2)
-                </span>
-                <span className="mono-val">
-                  {effectiveScores.muzzle + effectiveScores.whisker + effectiveScores.head} / 6
+            {/* Actionable New Changes Detected -> 1-Tap Save into Layer 2 Trait Editor */}
+            {aiReport && aiReport.suspected_new_changes?.length > 0 && (
+              <div className="stitch-subbox">
+                <strong style={{ fontSize: '13px' }}>本次觀察到護照未記載之外觀變化</strong>
+                {aiReport.suspected_new_changes.map((chg, idx) => (
+                  <div key={idx} className="ledger-row" style={{ gap: '8px', alignItems: 'center' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ fontSize: '12.5px', display: 'block' }}>
+                        [{TRAIT_REGION_LABELS[chg.region]}] {chg.label}
+                      </strong>
+                      <span className="brand-subtitle">{chg.note}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      onClick={() => handleOpenAddSuspectedChange(chg)}
+                    >
+                      加入護照（標記為尚未確認）
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Action Unit Progress Deconstruction Box */}
+            <div className="fgs-au-card">
+              <div className="stitch-pet-row">
+                <span className="stitch-list-title">表情動作單元解構 (FGS 5-AU)</span>
+                <span className="stitch-list-count mono-val">
+                  {inferenceMeta.provider}
+                  {inferenceMeta.latencyMs > 0 ? ` · ${inferenceMeta.latencyMs}ms` : ''}
                 </span>
               </div>
-              <div className="au-meter-track">
-                <div className="au-meter-fill--whisker" style={{ width: `${whiskerFillPct}%` }} />
+
+              <div className="au-meter-list">
+                <div className="au-meter-row">
+                  <div className="au-meter-head">
+                    <span className="fgs-au-label">
+                      <span className="fgs-dot fgs-dot--ear" aria-hidden="true" />
+                      雙耳位置 (Ear Position · {geoEval.metrics.meanEarAngleDeg}°)
+                    </span>
+                    <span className="mono-val">{effectiveScores.ear} / 2</span>
+                  </div>
+                  <div className="au-meter-track">
+                    <div className="au-meter-fill--ear" style={{ width: `${earFillPct}%` }} />
+                  </div>
+                </div>
+
+                <div className="au-meter-row">
+                  <div className="au-meter-head">
+                    <span className="fgs-au-label">
+                      <span className="fgs-dot fgs-dot--eye" aria-hidden="true" />
+                      眼眶收緊度 (Orbital · EAR {geoEval.metrics.meanEAR.toFixed(2)})
+                    </span>
+                    <span className="mono-val">{effectiveScores.orbital} / 2</span>
+                  </div>
+                  <div className="au-meter-track">
+                    <div className="au-meter-fill--eye" style={{ width: `${orbitalFillPct}%` }} />
+                  </div>
+                </div>
+
+                <div className="au-meter-row">
+                  <div className="au-meter-head">
+                    <span className="fgs-au-label">
+                      <span className="fgs-dot fgs-dot--whisker" aria-hidden="true" />
+                      口鼻與鬍鬚緊張度 (Muzzle {effectiveScores.muzzle}/2 · Whisker {effectiveScores.whisker}/2 · Head {effectiveScores.head}/2)
+                    </span>
+                    <span className="mono-val">
+                      {effectiveScores.muzzle + effectiveScores.whisker + effectiveScores.head} / 6
+                    </span>
+                  </div>
+                  <div className="au-meter-track">
+                    <div className="au-meter-fill--whisker" style={{ width: `${whiskerFillPct}%` }} />
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
 
         <p className="brand-subtitle">
           活躍引擎：<strong className="mono-val">{inferenceMeta.model}</strong> ‧ 參考 Feline Grimace Scale 規範，拖曳畫布任一點位可即時重算，非獸醫醫療診斷。
@@ -944,6 +1135,7 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
           <button
             type="button"
             className="btn btn--primary btn--lg"
+            disabled={isHardRejected}
             onClick={() => {
               handleSaveRecordToStore();
               navigate('/app/chat');
@@ -960,6 +1152,7 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
           <button
             type="button"
             className="stitch-soft-action"
+            disabled={isHardRejected}
             onClick={handleSaveRecordToStore}
           >
             儲存至雲端健康紀錄
@@ -967,6 +1160,7 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
           <button
             type="button"
             className="stitch-soft-action"
+            disabled={isHardRejected}
             onClick={handleDispatchEmergencyReferral}
           >
             產出獸醫轉診摘要
@@ -976,11 +1170,42 @@ export const FGSScannerPage: React.FC<FGSScannerPageProps> = ({
         <button
           type="button"
           className="btn"
+          disabled={isHardRejected}
           onClick={handleSaveAsHealthyBaseline}
         >
           設為 {selectedPet.short_name || selectedPet.name} 0 分健康基線
         </button>
       </section>
+
+      <PetPassportDrawer
+        open={passportDrawerOpen}
+        pet={selectedPet}
+        onClose={() => setPassportDrawerOpen(false)}
+        onSavePassport={async (updatedPassport: PetFeaturePassport) => {
+          await carelinkStore.updatePetPassport(selectedPet.id, updatedPassport, {
+            passportCompleted: true,
+          });
+          await refreshWorkspace();
+          onPetUpdated();
+          onNotify?.(
+            `已更新「${selectedPet.short_name || selectedPet.name}」個體特徵護照`,
+            'AI 下次快篩時會直接套用最新設定'
+          );
+        }}
+        onTriggerTap={onTriggerTap}
+        onTriggerConfirm={onTriggerConfirm}
+        onNotify={onNotify}
+      />
+
+      <TraitEditorSheet
+        open={changeEditorOpen}
+        petId={selectedPet.id}
+        initialTrait={pendingChangeTrait}
+        onClose={() => setChangeEditorOpen(false)}
+        onApplyTrait={(t) => void handleSaveAddedTrait(t)}
+        onTriggerTap={onTriggerTap}
+        onNotify={onNotify}
+      />
     </>
   );
 };

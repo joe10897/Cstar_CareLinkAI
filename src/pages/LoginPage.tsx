@@ -81,11 +81,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         petAgeLabel: petAgeLabel.trim() || '7y',
       });
       onTriggerConfirm();
-      onNotify(
-        `註冊完成！歡迎加入 PetPulse AI 封測`,
-        `帳號 ${user.email} 已建立，所有操作將同步至雲端資料庫`
-      );
-      navigate(user.role === 'sitter' ? '/sitter/portal' : '/app/home', { replace: true });
+      if (user.role === 'sitter') {
+        onNotify(
+          `註冊完成！歡迎加入 PetPulse AI 封測`,
+          `帳號 ${user.email} 已建立，所有操作將同步至雲端資料庫`
+        );
+        navigate('/sitter/portal', { replace: true });
+      } else {
+        onNotify(
+          '註冊完成！下一步建立毛孩個體特徵護照',
+          '拍攝一張健康正面照即可設為頭像並啟用專屬 AI 辨識'
+        );
+        navigate('/app/onboarding-passport', { replace: true });
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '註冊失敗，請檢查輸入資料');
     } finally {
@@ -363,7 +371,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               className="btn btn--primary btn--lg"
               disabled={isSubmitting}
             >
-              {isSubmitting ? '建立雲端帳號與毛孩檔案中...' : '完成註冊並進入系統'}
+              {isSubmitting ? '建立雲端帳號與毛孩檔案中...' : '完成註冊，建立個體特徵護照'}
             </button>
           </form>
         )}

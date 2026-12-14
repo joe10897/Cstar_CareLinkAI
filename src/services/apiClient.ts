@@ -5,6 +5,20 @@
  * session cookies and Bearer token fallback (for mobile in-app webviews).
  */
 
+import type {
+  FgsQualityGate,
+  MatchedKnownTrait,
+  PetFeaturePassport,
+  SuspectedNewChange,
+} from '../types/petPassport';
+
+export type {
+  FgsQualityGate,
+  MatchedKnownTrait,
+  PetFeaturePassport,
+  SuspectedNewChange,
+};
+
 const TOKEN_STORAGE_KEY = 'petpulse_auth_token_v2';
 
 export interface AuthUser {
@@ -26,12 +40,28 @@ export interface FgsAiAnalysisResponse {
   latencyMs: number;
   animal_detected: boolean;
   detected_species: string;
+  can_score: boolean;
+  quality_gate: FgsQualityGate;
+  passport_applied: boolean;
+  matched_known_traits: MatchedKnownTrait[];
+  suspected_new_changes: SuspectedNewChange[];
   face_box: { cx: number; cy: number; w: number; h: number };
-  scores: { ear: number; orbital: number; muzzle: number; whisker: number; head: number; total: number };
+  scores: { ear: number; orbital: number; muzzle: number; whisker: number; head: number; total: number } | null;
   confidence: number;
   warnings: string[];
   visual_findings: string;
   triage_advice: string;
+}
+
+export interface PassportExtractAiResponse {
+  ok: boolean;
+  provider: string;
+  model: string;
+  latencyMs: number;
+  animal_detected: boolean;
+  quality_gate: FgsQualityGate;
+  face_box: { cx: number; cy: number; w: number; h: number } | null;
+  extracted_passport: PetFeaturePassport | null;
 }
 
 export interface BloodOcrAiResponse {
@@ -374,8 +404,29 @@ export const apiClient = {
       baseline_landmarks: unknown[];
       baseline_metrics: unknown;
       baseline_image_url?: string;
+      trait_passport?: PetFeaturePassport;
     }
   ) => apiRequest<{ ok: boolean }>(`/api/pets/${petId}`, { method: 'PATCH', body: payload }),
+
+  updatePetPassport: (
+    petId: string,
+    payload: {
+      name?: string;
+      species?: 'cat' | 'dog';
+      breed?: string;
+      age_label?: string;
+      coat_length?: 'short' | 'long';
+      trait_passport: PetFeaturePassport;
+      passport_completed?: boolean;
+      baseline_landmarks?: unknown[];
+      baseline_metrics?: unknown;
+      baseline_image_url?: string;
+    }
+  ) =>
+    apiRequest<{ ok: boolean; id: string; avatarUrl?: string }>(`/api/pets/${petId}`, {
+      method: 'PATCH',
+      body: payload,
+    }),
 
   saveDailyCareLog: (petId: string, payload: unknown) =>
     apiRequest<{ ok: boolean }>(`/api/daily-care/${petId}`, { method: 'PUT', body: payload }),
@@ -415,6 +466,17 @@ export const apiClient = {
     }>(`/api/packets/${shareToken}`),
 
   // Real Multimodal AI Endpoints
+  extractPetPassport: (payload: {
+    imageDataUrl: string;
+    sideImageDataUrl?: string;
+    petId?: string;
+    petName?: string;
+    species?: 'cat' | 'dog';
+    breed?: string;
+    coatLength?: 'short' | 'long';
+    captureEnvironment?: string;
+  }) => apiRequest<PassportExtractAiResponse>('/api/ai/passport-extract', { method: 'POST', body: payload }),
+
   analyzeFgsWithAI: (payload: {
     imageDataUrl: string;
     petId: string;

@@ -43,6 +43,428 @@ interface AuthUser {
   last_login_at: string;
 }
 
+type TraitStatus = 'congenital' | 'stable_long_term' | 'vet_cleared_change' | 'unverified';
+type TraitRegion = 'whisker' | 'ear' | 'eye' | 'nose_muzzle' | 'coat_skin' | 'other';
+type PhotoQualityLevel = 'pass' | 'soft_caution' | 'hard_reject';
+type PhotoQualityReason =
+  | 'no_animal_face'
+  | 'severe_blur'
+  | 'low_light_or_backlit'
+  | 'flash_glare'
+  | 'extreme_angle'
+  | 'yawning_or_grooming'
+  | 'minor_occlusion'
+  | 'slight_angle'
+  | 'dim_lighting';
+
+interface TraitNormalRange {
+  relaxed: string;
+  alertOrEating?: string;
+  symmetryNote?: string;
+  contextNote?: string;
+}
+
+interface PetIndividualTrait {
+  id: string;
+  region: TraitRegion;
+  label: string;
+  status: TraitStatus;
+  excludeFromPainScore: boolean;
+  normalRange: TraitNormalRange;
+  evidenceImageUrl?: string;
+  vetClearedNote?: string;
+  updatedAt: string;
+}
+
+interface PetFeaturePassport {
+  version: 1;
+  frontFaceImageUrl: string;
+  sideProfileImageUrl?: string;
+  captureEnvironment?: string;
+  aiExtractedSummary: string;
+  traits: PetIndividualTrait[];
+  normalRangesSummary: {
+    whiskers: string;
+    ears: string;
+    eyes: string;
+    muzzleAndNose: string;
+  };
+  updatedAt: string;
+}
+
+interface FgsQualityGate {
+  level: PhotoQualityLevel;
+  reasons: PhotoQualityReason[];
+  retake_guidance: string;
+}
+
+const VALID_TRAIT_REGIONS = new Set<TraitRegion>([
+  'whisker',
+  'ear',
+  'eye',
+  'nose_muzzle',
+  'coat_skin',
+  'other',
+]);
+
+const VALID_TRAIT_STATUSES = new Set<TraitStatus>([
+  'congenital',
+  'stable_long_term',
+  'vet_cleared_change',
+  'unverified',
+]);
+
+const HARD_REJECT_REASONS = new Set<PhotoQualityReason>([
+  'no_animal_face',
+  'severe_blur',
+  'low_light_or_backlit',
+  'flash_glare',
+  'extreme_angle',
+  'yawning_or_grooming',
+]);
+
+const ALL_QUALITY_REASONS = new Set<PhotoQualityReason>([
+  'no_animal_face',
+  'severe_blur',
+  'low_light_or_backlit',
+  'flash_glare',
+  'extreme_angle',
+  'yawning_or_grooming',
+  'minor_occlusion',
+  'slight_angle',
+  'dim_lighting',
+]);
+
+const QUALITY_GUIDANCE_DEFAULTS: Record<PhotoQualityReason, string> = {
+  no_animal_face: '畫面中未清楚偵測到犬貓正臉，請對準毛孩正面並靠近至 30–50 公分重新拍攝。',
+  severe_blur: '相片晃動或失焦嚴重，請穩定手機待毛孩靜止後重新拍攝。',
+  low_light_or_backlit: '環境過暗或背光嚴重，請開啟室內柔和照明並面向光源拍攝。',
+  flash_glare: '偵測到閃光燈反光或瞳孔過曝，請關閉閃光燈改以自然光拍攝。',
+  extreme_angle: '角度過低仰拍或過於側偏，請與毛孩視線保持平行正面拍攝。',
+  yawning_or_grooming: '毛孩正在打哈欠、舔毛或張口，請待放鬆閉嘴平靜後重新拍攝。',
+  minor_occlusion: '局部毛髮或前景物稍微遮擋，建議撥開額前雜毛再補拍正面照以提升精準度。',
+  slight_angle: '鏡頭略微側偏，已參考個體基線估算，下次建議盡量正對雙眼。',
+  dim_lighting: '室內光線略暗，細節對比稍弱，建議於較明亮處複查確認。',
+};
+
+function normalizeTraitRegion(raw: unknown): TraitRegion {
+  const s = String(raw || '').trim() as TraitRegion;
+  return VALID_TRAIT_REGIONS.has(s) ? s : 'other';
+}
+
+function normalizeTraitStatus(raw: unknown): TraitStatus {
+  const s = String(raw || '').trim() as TraitStatus;
+  return VALID_TRAIT_STATUSES.has(s) ? s : 'stable_long_term';
+}
+
+function sanitizeQualityGate(
+  rawGate: unknown,
+  animalDetected: boolean,
+  fallbackFlags?: { lighting?: boolean; blur?: boolean; coat?: boolean }
+): FgsQualityGate {
+  const g = (rawGate && typeof rawGate === 'object' ? rawGate : {}) as {
+    level?: unknown;
+    reasons?: unknown;
+    retake_guidance?: unknown;
+  };
+  const reasonsRaw = Array.isArray(g.reasons) ? g.reasons : [];
+  const reasonsSet = new Set<PhotoQualityReason>();
+  for (const r of reasonsRaw) {
+    const key = String(r || '').trim() as PhotoQualityReason;
+    if (ALL_QUALITY_REASONS.has(key)) reasonsSet.add(key);
+  }
+  if (!animalDetected) reasonsSet.add('no_animal_face');
+  if (fallbackFlags?.blur && reasonsSet.size === 0) reasonsSet.add('severe_blur');
+  if (fallbackFlags?.lighting && reasonsSet.size === 0) reasonsSet.add('low_light_or_backlit');
+  if (fallbackFlags?.coat && reasonsSet.size === 0) reasonsSet.add('minor_occlusion');
+
+  const reasons = Array.from(reasonsSet);
+  const hasHardReason = reasons.some((r) => HARD_REJECT_REASONS.has(r));
+  let level: PhotoQualityLevel = 'pass';
+  if (!animalDetected || g.level === 'hard_reject' || hasHardReason) {
+    level = 'hard_reject';
+  } else if (g.level === 'soft_caution' || reasons.length > 0) {
+    level = 'soft_caution';
+  }
+
+  let guidance =
+    typeof g.retake_guidance === 'string' && g.retake_guidance.trim()
+      ? g.retake_guidance.trim()
+      : '';
+  if (!guidance && reasons.length > 0) {
+    guidance = QUALITY_GUIDANCE_DEFAULTS[reasons[0]];
+  }
+  if (!guidance && level === 'hard_reject') {
+    guidance = QUALITY_GUIDANCE_DEFAULTS.no_animal_face;
+  }
+  return { level, reasons, retake_guidance: guidance };
+}
+
+function parseStoredPassport(raw: unknown): PetFeaturePassport | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '{}' || trimmed === 'null') return null;
+  const parsed = safeJsonParse<Partial<PetFeaturePassport> | null>(trimmed, null);
+  if (!parsed || typeof parsed !== 'object') return null;
+  if (!parsed.frontFaceImageUrl && (!Array.isArray(parsed.traits) || parsed.traits.length === 0)) {
+    return null;
+  }
+  return {
+    version: 1,
+    frontFaceImageUrl: String(parsed.frontFaceImageUrl || ''),
+    sideProfileImageUrl: parsed.sideProfileImageUrl ? String(parsed.sideProfileImageUrl) : undefined,
+    captureEnvironment: parsed.captureEnvironment ? String(parsed.captureEnvironment) : undefined,
+    aiExtractedSummary: String(parsed.aiExtractedSummary || ''),
+    traits: Array.isArray(parsed.traits) ? parsed.traits : [],
+    normalRangesSummary: {
+      whiskers: String(parsed.normalRangesSummary?.whiskers || '日常自然放鬆弧度'),
+      ears: String(parsed.normalRangesSummary?.ears || '雙耳自然立正微微向前'),
+      eyes: String(parsed.normalRangesSummary?.eyes || '眼眶自然柔和明亮'),
+      muzzleAndNose: String(parsed.normalRangesSummary?.muzzleAndNose || '口鼻輪廓平順無緊繃'),
+    },
+    updatedAt: String(parsed.updatedAt || new Date().toISOString()),
+  };
+}
+
+function buildDemoPassport(petKey: 'miso' | 'latte' | 'yuan', imageUrl: string): PetFeaturePassport {
+  const now = '2026-12-01T10:00:00Z';
+  if (petKey === 'latte') {
+    return {
+      version: 1,
+      frontFaceImageUrl: imageUrl,
+      captureEnvironment: '客廳自然散射光，毛孩平靜趴臥',
+      aiExtractedSummary: '橘貓短毛個體基準：鼻頭帶有天生微色素斑點、左耳具穩定剪耳小缺角，放鬆時鬍鬚自然平緩微垂。',
+      traits: [
+        {
+          id: 'trait-latte-nose',
+          region: 'nose_muzzle',
+          label: '鼻頭固定黑色小斑點與口鼻不對稱花紋',
+          status: 'congenital',
+          excludeFromPainScore: true,
+          normalRange: {
+            relaxed: '粉橘鼻頭偏右側有穩定黑色素斑點，無紅腫破皮',
+            symmetryNote: '口鼻左右橘白分界本就不對稱',
+          },
+          updatedAt: now,
+        },
+        {
+          id: 'trait-latte-ear',
+          region: 'ear',
+          label: '左耳尖天生剪耳微缺角',
+          status: 'vet_cleared_change',
+          excludeFromPainScore: true,
+          vetClearedNote: '領養前結紮剪耳標記，耳緣已完全癒合',
+          normalRange: {
+            relaxed: '左耳尖輪廓較右耳平切約 4mm，聽覺立耳角度正常',
+            symmetryNote: '因缺角導致雙耳頂端高度與尖度視覺微差',
+          },
+          updatedAt: now,
+        },
+      ],
+      normalRangesSummary: {
+        whiskers: '短毛臉頰鬍鬚平直向外自然微微下垂',
+        ears: '雙耳自然立正向前，左耳尖具穩定剪耳缺角',
+        eyes: '休憩時眼神柔和，強光下略微半瞇',
+        muzzleAndNose: '粉橘鼻頭帶天生固定斑點，口唇線自然閉合',
+      },
+      updatedAt: now,
+    };
+  }
+  if (petKey === 'yuan') {
+    return {
+      version: 1,
+      frontFaceImageUrl: imageUrl,
+      captureEnvironment: '居家書房窗邊散射光，安靜坐姿',
+      aiExtractedSummary: '赤柴犬個體基準：雙三角立耳自然微向前傾，臉頰毛色具典型裏白漸層。',
+      traits: [
+        {
+          id: 'trait-yuan-ears',
+          region: 'ear',
+          label: '柴犬雙三角立耳微前傾且耳內厚毛',
+          status: 'congenital',
+          excludeFromPainScore: true,
+          normalRange: {
+            relaxed: '雙耳呈穩固正三角向前傾約 15 度',
+            alertOrEating: '聽到指令時耳朵迅速前轉對焦',
+          },
+          updatedAt: now,
+        },
+      ],
+      normalRangesSummary: {
+        whiskers: '短硬鬍鬚向外散開，無向下緊貼',
+        ears: '天然立耳微向前傾，非疼痛飛機耳',
+        eyes: '杏仁狀深褐色雙眼，開合自然對稱',
+        muzzleAndNose: '黑色鼻頭與微上揚嘴角弧度',
+      },
+      updatedAt: now,
+    };
+  }
+  return {
+    version: 1,
+    frontFaceImageUrl: imageUrl,
+    captureEnvironment: '主臥室溫暖柔和光源，咪寶健康放鬆狀態',
+    aiExtractedSummary: '長毛布偶貓個體基準：耳根與頰側覆蓋蓬鬆飾毛、長鬍鬚尾端自然微垂，雙眼呈現大而柔和藍眸。',
+    traits: [
+      {
+        id: 'trait-miso-whisker',
+        region: 'whisker',
+        label: '長鬍鬚尾端天生自然微幅下垂弧度',
+        status: 'congenital',
+        excludeFromPainScore: true,
+        normalRange: {
+          relaxed: '長鬍鬚向外伸展且中後段自然輕微下垂，非疼痛前傾緊縮',
+          alertOrEating: '進食罐頭或注視逗貓棒時會微幅向前集中，屬正常動態',
+          symmetryNote: '左右側臉略偏時視覺下垂角度會有 5–10 度差',
+          contextNote: '居家暖光環境拍攝為主，若剛舔完毛髭毛會微濕聚攏',
+        },
+        updatedAt: now,
+      },
+      {
+        id: 'trait-miso-earhair',
+        region: 'coat_skin',
+        label: '長毛品種耳根飾毛局部覆蓋耳道邊緣',
+        status: 'congenital',
+        excludeFromPainScore: true,
+        normalRange: {
+          relaxed: '白色長飾毛自然蓋住部分內耳邊界，雙耳實則自然立正',
+          symmetryNote: '換毛期飾毛蓬鬆度會微幅改變臉部輪廓比例',
+        },
+        updatedAt: now,
+      },
+    ],
+    normalRangesSummary: {
+      whiskers: '較長且尾端柔和自然微垂，放鬆時不繃直向前',
+      ears: '耳根被長毛半覆蓋，雙耳平時自然朝前微開',
+      eyes: '深藍圓眼，平時柔和放鬆、睡意時微半瞇',
+      muzzleAndNose: '深褐色重點面具紋理與飽滿白色頰墊',
+    },
+    updatedAt: now,
+  };
+}
+
+function buildPassportPromptContext(passport: PetFeaturePassport | null, petName: string): string {
+  if (!passport) {
+    return `【個體特徵護照】此毛孩（${petName}）尚未建立自訂特徵護照，請依一般規範謹慎評估並於無法判斷時要求重拍。`;
+  }
+  const confirmedTraits = (passport.traits || []).filter(
+    (t) => t.status !== 'unverified' && t.excludeFromPainScore !== false
+  );
+  const unverifiedTraits = (passport.traits || []).filter((t) => t.status === 'unverified');
+  const traitLines = confirmedTraits
+    .slice(0, 8)
+    .map(
+      (t) =>
+        `- [trait_id=${t.id} | 部位=${t.region} | 狀態=${t.status}] 「${t.label}」：放鬆表現=${t.normalRange?.relaxed || '正常'}${t.normalRange?.alertOrEating ? `；警覺/進食=${t.normalRange.alertOrEating}` : ''}${t.normalRange?.symmetryNote ? `；對稱/角度=${t.normalRange.symmetryNote}` : ''}${t.normalRange?.contextNote ? `；情境=${t.normalRange.contextNote}` : ''}${t.vetClearedNote ? `（獸醫核可：${t.vetClearedNote}）` : ''}`
+    )
+    .join('\n');
+
+  const unverifiedLines =
+    unverifiedTraits.length > 0
+      ? `\n【待確認觀察項目（未排除，仍需比較是否變化）】：${unverifiedTraits.map((t) => `${t.label}(${t.region})`).join('、')}`
+      : '';
+
+  return `【${petName} 專屬個體特徵護照（請務必先對照此個體正常範圍，切勿把天生／穩定／獸醫核可特徵誤判成疼痛！）】
+- AI 建檔基準摘要：${passport.aiExtractedSummary || '已建立個人健康放鬆基準'}
+- 各區日常正常範圍：
+  * 鬍鬚：${passport.normalRangesSummary?.whiskers || '正常'}
+  * 耳朵：${passport.normalRangesSummary?.ears || '正常'}
+  * 眼睛：${passport.normalRangesSummary?.eyes || '正常'}
+  * 口鼻：${passport.normalRangesSummary?.muzzleAndNose || '正常'}
+- 已確認屬正常、快篩須排除異常之個體特徵：
+${traitLines || '（暫無額外例外條目，請嚴格對照上述四區正常範圍）'}${unverifiedLines}`;
+}
+
+async function runVisionQualityGate(
+  env: Env,
+  imageDataUrl: string
+): Promise<{
+  animalDetected: boolean;
+  detectedSpecies: 'cat' | 'dog' | 'unknown';
+  qualityGate: FgsQualityGate;
+  literalScene: string;
+  provider: string;
+  model: string;
+}> {
+  const systemPrompt = `你是嚴格且誠實的影像拍攝品質檢查員。
+請只看這張圖片的實際像素內容，不要猜測圖片外不存在的東西。
+只要畫面全黑、全白、空拍、極暗逆光、閃光燈過曝、嚴重晃動模糊、看不到清晰完整的貓/狗正臉（眼睛、耳朵與口鼻），或動物正在打哈欠／舔毛張口，請誠實標註 false / hard_reject。只回傳純 JSON，不加 markdown。`;
+
+  const userPrompt = `檢查這張照片是否適合進行犬貓臉部視覺分析，回傳 JSON：
+{
+  "literal_scene": "客觀一句話描述畫面實際看見的內容、亮度與物體",
+  "has_clear_pet_face": <true 或 false，必須清楚看見貓或狗的雙眼、雙耳與口鼻才能為 true>,
+  "detected_species": <"cat" 或 "dog" 或 "unknown">,
+  "is_too_dark_or_blank": <true 或 false，全黑/全白/極暗逆光>,
+  "has_flash_glare": <true 或 false，閃光燈強烈反光或瞳孔過曝>,
+  "is_severe_blur": <true 或 false，晃動或嚴重失焦>,
+  "is_extreme_angle": <true 或 false，低角度仰拍或過度側偏>,
+  "is_yawning_or_grooming": <true 或 false，正在打哈欠或舔毛張大嘴>,
+  "soft_reasons": [<可選 "minor_occlusion", "slight_angle", "dim_lighting">],
+  "retake_guidance": "<若有拍攝問題，用繁中明確寫出原因與重拍建議>"
+}`;
+
+  const res = await runVisionOrTextAI(env, {
+    systemPrompt,
+    userPrompt,
+    imageDataUrl,
+    maxTokens: 240,
+    temperature: 0.05,
+  });
+
+  const p = extractJsonObject(res.text) || {};
+  const literalScene = String(p.literal_scene || '').trim();
+  const emptySceneMatch =
+    /全黑|一片黑|全白|純色|空白|無內容|沒有任何|沒有貓|沒有狗|看不到.*動物|看不到.*臉|not contain|no animal|no cat|no dog|pitch black|solid black|blank/i.test(
+      literalScene
+    );
+
+  const reasonsSet = new Set<PhotoQualityReason>();
+  const hasClearFace = p.has_clear_pet_face === true && !emptySceneMatch;
+  if (!hasClearFace) reasonsSet.add('no_animal_face');
+  if (p.is_too_dark_or_blank === true) reasonsSet.add('low_light_or_backlit');
+  if (p.has_flash_glare === true) reasonsSet.add('flash_glare');
+  if (p.is_severe_blur === true) reasonsSet.add('severe_blur');
+  if (p.is_extreme_angle === true) reasonsSet.add('extreme_angle');
+  if (p.is_yawning_or_grooming === true) reasonsSet.add('yawning_or_grooming');
+
+  if (Array.isArray(p.soft_reasons)) {
+    for (const sr of p.soft_reasons) {
+      const k = String(sr || '').trim() as PhotoQualityReason;
+      if (ALL_QUALITY_REASONS.has(k)) reasonsSet.add(k);
+    }
+  }
+
+  const reasons = Array.from(reasonsSet);
+  const hasHard = !hasClearFace || reasons.some((r) => HARD_REJECT_REASONS.has(r));
+  const level: PhotoQualityLevel = hasHard
+    ? 'hard_reject'
+    : reasons.length > 0
+      ? 'soft_caution'
+      : 'pass';
+
+  const guidance =
+    typeof p.retake_guidance === 'string' && p.retake_guidance.trim()
+      ? p.retake_guidance.trim()
+      : reasons.length > 0
+        ? QUALITY_GUIDANCE_DEFAULTS[reasons[0]]
+        : hasHard
+          ? QUALITY_GUIDANCE_DEFAULTS.no_animal_face
+          : '';
+
+  const speciesRaw = String(p.detected_species || '').trim();
+  const detectedSpecies: 'cat' | 'dog' | 'unknown' =
+    speciesRaw === 'cat' || speciesRaw === 'dog' ? speciesRaw : 'unknown';
+
+  return {
+    animalDetected: hasClearFace,
+    detectedSpecies,
+    qualityGate: { level, reasons, retake_guidance: guidance },
+    literalScene,
+    provider: res.provider,
+    model: res.model,
+  };
+}
+
 const SESSION_COOKIE_NAME = 'petpulse_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const MAX_MEDIA_DATA_URL_CHARS = 920_000; // Fits safely under D1 1MB row limit
@@ -324,8 +746,8 @@ async function seedStarterPetForUser(
     `INSERT INTO pets (
       id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id,
       coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json,
-      baseline_metrics_json, baseline_image_url, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      baseline_metrics_json, baseline_image_url, trait_passport_json, passport_completed, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       petId,
@@ -343,6 +765,8 @@ async function seedStarterPetForUser(
       '[]',
       JSON.stringify(buildStarterBaselineMetrics()),
       avatar,
+      '{}',
+      0,
       now,
       now
     )
@@ -388,8 +812,8 @@ async function seedDemoSandboxData(env: Env, userId: string): Promise<void> {
 
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO pets (id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id, coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json, baseline_metrics_json, baseline_image_url, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?)`
+      `INSERT INTO pets (id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id, coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json, baseline_metrics_json, baseline_image_url, trait_passport_json, passport_completed, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 1, ?, ?)`
     ).bind(
       misoId,
       userId,
@@ -405,12 +829,13 @@ async function seedDemoSandboxData(env: Env, userId: string): Promise<void> {
       JSON.stringify(['IRIS 腎病第 2 期', '每日皮下點滴']),
       baseMetrics,
       '/images/miso-ragdoll.jpg',
+      JSON.stringify(buildDemoPassport('miso', '/images/miso-ragdoll.jpg')),
       now,
       now
     ),
     env.DB.prepare(
-      `INSERT INTO pets (id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id, coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json, baseline_metrics_json, baseline_image_url, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?)`
+      `INSERT INTO pets (id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id, coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json, baseline_metrics_json, baseline_image_url, trait_passport_json, passport_completed, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 1, ?, ?)`
     ).bind(
       latteId,
       userId,
@@ -426,12 +851,13 @@ async function seedDemoSandboxData(env: Env, userId: string): Promise<void> {
       JSON.stringify(['齒吸收術後照護', '早期腎指數監測']),
       baseMetrics,
       '/images/latte-ginger.jpg',
+      JSON.stringify(buildDemoPassport('latte', '/images/latte-ginger.jpg')),
       now,
       now
     ),
     env.DB.prepare(
-      `INSERT INTO pets (id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id, coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json, baseline_metrics_json, baseline_image_url, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?)`
+      `INSERT INTO pets (id, user_id, name, short_name, species, breed, age_label, weight_kg, microchip_id, coat_length, birth_date, chronic_conditions_json, baseline_landmarks_json, baseline_metrics_json, baseline_image_url, trait_passport_json, passport_completed, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 1, ?, ?)`
     ).bind(
       yuanId,
       userId,
@@ -447,6 +873,7 @@ async function seedDemoSandboxData(env: Env, userId: string): Promise<void> {
       JSON.stringify(['退化性關節炎追蹤', '心臟瓣膜定期聽診']),
       baseMetrics,
       '/images/yuanyuan-shiba.jpg',
+      JSON.stringify(buildDemoPassport('yuan', '/images/yuanyuan-shiba.jpg')),
       now,
       now
     ),
@@ -536,6 +963,7 @@ async function runVisionOrTextAI(
     systemPrompt: string;
     userPrompt: string;
     imageDataUrl?: string;
+    secondaryImageDataUrl?: string;
     maxTokens?: number;
     temperature?: number;
   }
@@ -551,6 +979,12 @@ async function runVisionOrTextAI(
         const parsed = parseDataUrl(options.imageDataUrl);
         if (parsed) {
           parts.push({ inline_data: { mime_type: parsed.mimeType, data: parsed.base64 } });
+        }
+      }
+      if (options.secondaryImageDataUrl) {
+        const parsedSecondary = parseDataUrl(options.secondaryImageDataUrl);
+        if (parsedSecondary) {
+          parts.push({ inline_data: { mime_type: parsedSecondary.mimeType, data: parsedSecondary.base64 } });
         }
       }
       const res = await fetch(
@@ -582,12 +1016,16 @@ async function runVisionOrTextAI(
   const primaryModel = env.WORKERS_AI_VISION_MODEL || '@cf/meta/llama-4-scout-17b-16e-instruct';
   const fallbackModel = env.WORKERS_AI_VISION_FALLBACK_MODEL || '@cf/mistralai/mistral-small-3.1-24b-instruct';
 
-  const userContent = options.imageDataUrl
+  const contentParts: Array<Record<string, unknown>> = options.imageDataUrl
     ? [
         { type: 'text', text: options.userPrompt },
         { type: 'image_url', image_url: { url: options.imageDataUrl } },
       ]
-    : options.userPrompt;
+    : [];
+  if (options.secondaryImageDataUrl && contentParts.length > 0) {
+    contentParts.push({ type: 'image_url', image_url: { url: options.secondaryImageDataUrl } });
+  }
+  const userContent = contentParts.length > 0 ? contentParts : options.userPrompt;
 
   const messages = [
     { role: 'system', content: options.systemPrompt },
@@ -1098,6 +1536,8 @@ export default {
           baseline_landmarks: safeJsonParse(String(p.baseline_landmarks_json || '[]'), []),
           baseline_metrics: safeJsonParse(String(p.baseline_metrics_json || '{}'), buildStarterBaselineMetrics()),
           baseline_image_url: String(p.baseline_image_url || '/images/miso-ragdoll.jpg'),
+          trait_passport: parseStoredPassport(p.trait_passport_json),
+          passport_completed: Boolean(p.passport_completed),
           created_at: String(p.created_at),
         }));
 
@@ -1255,21 +1695,77 @@ export default {
       if (request.method === 'PATCH' && petPatchMatch) {
         const petId = petPatchMatch[1];
         const body = (await request.json().catch(() => ({}))) as {
+          name?: string;
+          species?: 'cat' | 'dog';
+          breed?: string;
+          age_label?: string;
+          coat_length?: 'short' | 'long';
           baseline_landmarks?: unknown[];
           baseline_metrics?: Record<string, unknown>;
           baseline_image_url?: string;
+          trait_passport?: PetFeaturePassport;
+          passport_completed?: boolean;
           weight_kg?: number;
           chronic_conditions?: string[];
         };
 
-        const existing = await env.DB.prepare('SELECT id FROM pets WHERE id = ? AND user_id = ? LIMIT 1')
+        const existing = await env.DB.prepare('SELECT id, baseline_image_url FROM pets WHERE id = ? AND user_id = ? LIMIT 1')
           .bind(petId, user.id)
-          .first<{ id: string }>();
+          .first<{ id: string; baseline_image_url: string }>();
         if (!existing) {
           return jsonResponse(request, { error: '找不到毛孩檔案' }, 404);
         }
 
         const now = new Date().toISOString();
+
+        if (body.name && body.name.trim()) {
+          const cleanName = body.name.trim().slice(0, 48);
+          const cleanShort = cleanName.split(/[（(]/)[0].trim().slice(0, 12) || cleanName.slice(0, 8);
+          await env.DB.prepare('UPDATE pets SET name = ?, short_name = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(cleanName, cleanShort, now, petId, user.id)
+            .run();
+        }
+        if (body.species === 'cat' || body.species === 'dog') {
+          await env.DB.prepare('UPDATE pets SET species = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(body.species, now, petId, user.id)
+            .run();
+        }
+        if (typeof body.breed === 'string' && body.breed.trim()) {
+          await env.DB.prepare('UPDATE pets SET breed = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(body.breed.trim().slice(0, 48), now, petId, user.id)
+            .run();
+        }
+        if (typeof body.age_label === 'string' && body.age_label.trim()) {
+          await env.DB.prepare('UPDATE pets SET age_label = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(body.age_label.trim().slice(0, 24), now, petId, user.id)
+            .run();
+        }
+        if (body.coat_length === 'short' || body.coat_length === 'long') {
+          await env.DB.prepare('UPDATE pets SET coat_length = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(body.coat_length, now, petId, user.id)
+            .run();
+        }
+        if (Array.isArray(body.chronic_conditions)) {
+          await env.DB.prepare('UPDATE pets SET chronic_conditions_json = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(JSON.stringify(body.chronic_conditions), now, petId, user.id)
+            .run();
+        }
+
+        const safeExplicitImage =
+          typeof body.baseline_image_url === 'string' &&
+          body.baseline_image_url.trim() &&
+          !body.baseline_image_url.startsWith('data:')
+            ? body.baseline_image_url.trim()
+            : null;
+        const safePassportFrontImage =
+          body.trait_passport &&
+          typeof body.trait_passport.frontFaceImageUrl === 'string' &&
+          body.trait_passport.frontFaceImageUrl.trim() &&
+          !body.trait_passport.frontFaceImageUrl.startsWith('data:')
+            ? body.trait_passport.frontFaceImageUrl.trim()
+            : null;
+        const nextAvatarUrl = safeExplicitImage || safePassportFrontImage;
+
         if (body.baseline_landmarks && body.baseline_metrics) {
           await env.DB.prepare(
             `UPDATE pets
@@ -1280,13 +1776,52 @@ export default {
             .bind(
               JSON.stringify(body.baseline_landmarks),
               JSON.stringify(body.baseline_metrics),
-              body.baseline_image_url || null,
+              nextAvatarUrl,
               now,
               petId,
               user.id
             )
             .run();
           ctx.waitUntil(logUserEvent(env, user.id, 'pet_baseline_saved', '/app/fgs-scan', petId));
+        } else if (nextAvatarUrl) {
+          await env.DB.prepare('UPDATE pets SET baseline_image_url = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(nextAvatarUrl, now, petId, user.id)
+            .run();
+        }
+
+        if (body.trait_passport && typeof body.trait_passport === 'object') {
+          const normalizedPassport: PetFeaturePassport = {
+            version: 1,
+            frontFaceImageUrl: nextAvatarUrl || existing.baseline_image_url || '',
+            sideProfileImageUrl: body.trait_passport.sideProfileImageUrl || undefined,
+            captureEnvironment: body.trait_passport.captureEnvironment || undefined,
+            aiExtractedSummary: String(body.trait_passport.aiExtractedSummary || ''),
+            traits: Array.isArray(body.trait_passport.traits) ? body.trait_passport.traits : [],
+            normalRangesSummary: {
+              whiskers: String(body.trait_passport.normalRangesSummary?.whiskers || '日常自然放鬆微弧度'),
+              ears: String(body.trait_passport.normalRangesSummary?.ears || '雙耳自然立正或平緩微張'),
+              eyes: String(body.trait_passport.normalRangesSummary?.eyes || '眼眶自然柔和明亮'),
+              muzzleAndNose: String(body.trait_passport.normalRangesSummary?.muzzleAndNose || '口鼻輪廓平順無緊繃'),
+            },
+            updatedAt: now,
+          };
+          await env.DB.prepare(
+            `UPDATE pets SET trait_passport_json = ?, updated_at = ? WHERE id = ? AND user_id = ?`
+          )
+            .bind(JSON.stringify(normalizedPassport), now, petId, user.id)
+            .run();
+        }
+
+        if (typeof body.passport_completed === 'boolean') {
+          await env.DB.prepare('UPDATE pets SET passport_completed = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+            .bind(body.passport_completed ? 1 : 0, now, petId, user.id)
+            .run();
+          ctx.waitUntil(
+            logUserEvent(env, user.id, 'pet_passport_saved', '/app/profile', petId, {
+              completed: body.passport_completed,
+              traitCount: Array.isArray(body.trait_passport?.traits) ? body.trait_passport?.traits.length : 0,
+            })
+          );
         }
 
         if (typeof body.weight_kg === 'number' && body.weight_kg > 0) {
@@ -1295,7 +1830,7 @@ export default {
             .run();
         }
 
-        return jsonResponse(request, { ok: true, id: petId });
+        return jsonResponse(request, { ok: true, id: petId, avatarUrl: nextAvatarUrl || existing.baseline_image_url });
       }
 
       // ----------------------------------------------------------
@@ -1567,6 +2102,173 @@ export default {
       }
 
       // ----------------------------------------------------------
+      // 10B. REAL AI: Pet Feature Passport Extraction (First-time & Profile Update)
+      //      POST /api/ai/passport-extract
+      // ----------------------------------------------------------
+      if (request.method === 'POST' && path === '/api/ai/passport-extract') {
+        const startedAt = Date.now();
+        const body = (await request.json().catch(() => ({}))) as {
+          imageDataUrl?: string;
+          sideImageDataUrl?: string;
+          petId?: string;
+          petName?: string;
+          species?: 'cat' | 'dog';
+          breed?: string;
+          coatLength?: 'short' | 'long';
+          captureEnvironment?: string;
+        };
+
+        if (!body.imageDataUrl || !parseDataUrl(body.imageDataUrl)) {
+          return jsonResponse(request, { error: '請拍攝或上傳清晰的毛孩正面照（JPG/PNG/WebP）' }, 400);
+        }
+
+        const gate = await runVisionQualityGate(env, body.imageDataUrl);
+        if (gate.qualityGate.level === 'hard_reject' || !gate.animalDetected) {
+          const rejectLatency = Date.now() - startedAt;
+          ctx.waitUntil(
+            logUserEvent(env, user.id, 'ai_passport_extract', '/app/onboarding-passport', body.petId || '', {
+              provider: gate.provider,
+              model: gate.model,
+              latencyMs: rejectLatency,
+              qualityLevel: gate.qualityGate.level,
+              reasons: gate.qualityGate.reasons,
+            })
+          );
+          return jsonResponse(request, {
+            ok: true,
+            provider: gate.provider,
+            model: gate.model,
+            latencyMs: rejectLatency,
+            animal_detected: gate.animalDetected,
+            quality_gate: gate.qualityGate,
+            face_box: null,
+            extracted_passport: null,
+          });
+        }
+
+        const speciesLabel = body.species === 'dog' ? '犬（Dog）' : '貓（Cat）';
+        const systemPrompt = `你是 PetPulse AI 的「毛孩個體特徵護照（Feature Passport）」建檔引擎。
+你的任務是在毛孩健康、放鬆、環境舒適的基準照中，萃取其天生臉部特徵與正常範圍，避免未來 AI 把天生特徵（例如天生鬍鬚向下彎、左右耳形微差、鼻頭色塊、舊傷無毛）誤判為疼痛。
+你必須只回傳一個合法 JSON 物件，不要加任何 markdown 說明。遵守台灣《獸醫師法》，不作任何臨床診斷。`;
+
+        const userPrompt = `請檢視這隻毛孩（名稱：${body.petName || '毛孩'}，物種：${speciesLabel}，品種：${body.breed || '未填'}，毛長：${body.coatLength === 'long' ? '長毛' : '短毛'}，環境備註：${body.captureEnvironment || '居家放鬆自然光'}）的正面基準照${body.sideImageDataUrl ? '與輔助側面照' : ''}。
+
+請回傳以下精確 JSON：
+{
+  "face_box": { "cx": 0.50, "cy": 0.48, "w": 0.62, "h": 0.68 },
+  "aiExtractedSummary": "繁體中文簡述這隻毛孩最鮮明的個體外觀辨識要點（40-75字）",
+  "normalRangesSummary": {
+    "whiskers": "描述牠平時鬍鬚自然彎曲／垂落／對稱的正常範圍",
+    "ears": "描述牠雙耳放鬆與立起時的角度、耳型與對稱範圍",
+    "eyes": "描述牠眼睛大小、開合程度與神態之正常範圍",
+    "muzzleAndNose": "描述牠鼻頭色塊、唇線、口鼻飽滿度之正常範圍"
+  },
+  "traits": [
+    {
+      "region": "whisker" | "ear" | "eye" | "nose_muzzle" | "coat_skin" | "other",
+      "label": "繁中短標題（描述你在畫面真實看到的特徵）",
+      "status": "congenital" | "stable_long_term",
+      "normalRange": {
+        "relaxed": "放鬆舒服時該特徵的自然外觀表現",
+        "alertOrEating": "警覺或進食時可能出現的正常變化",
+        "symmetryNote": "左右對稱性或不同頭部角度時的透視差異說明"
+      }
+    }
+  ]
+}
+注意：請務必萃取 2 到 4 個最值得 AI 記住的個體特徵（traits），每個都用繁體中文具體描述你在照片裡真實看到的特徵；絕對不要捏造看不到的特徵。`;
+
+        const aiResult = await runVisionOrTextAI(env, {
+          systemPrompt,
+          userPrompt,
+          imageDataUrl: body.imageDataUrl,
+          secondaryImageDataUrl:
+            body.sideImageDataUrl && parseDataUrl(body.sideImageDataUrl) ? body.sideImageDataUrl : undefined,
+          maxTokens: 960,
+          temperature: 0.15,
+        });
+
+        const parsed = extractJsonObject(aiResult.text) || {};
+        const qualityGate = gate.qualityGate;
+        const latencyMs = Date.now() - startedAt;
+
+        const rawBox = (parsed.face_box as Record<string, unknown>) || {};
+        const faceBox = {
+          cx: clampFloat(rawBox.cx, 0.25, 0.75, 0.5),
+          cy: clampFloat(rawBox.cy, 0.25, 0.75, 0.48),
+          w: clampFloat(rawBox.w, 0.35, 0.92, 0.64),
+          h: clampFloat(rawBox.h, 0.35, 0.92, 0.7),
+        };
+
+        const nowIso = new Date().toISOString();
+        const rawTraits = Array.isArray(parsed.traits) ? parsed.traits : [];
+        const traits: PetIndividualTrait[] = rawTraits.slice(0, 6).map((item, idx) => {
+          const obj = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+          const nr = (obj.normalRange && typeof obj.normalRange === 'object' ? obj.normalRange : {}) as Record<
+            string,
+            unknown
+          >;
+          const status = normalizeTraitStatus(obj.status);
+          return {
+            id: `trait-${crypto.randomUUID().slice(0, 8)}-${idx}`,
+            region: normalizeTraitRegion(obj.region),
+            label: String(obj.label || '個體臉部穩定外觀特徵').trim().slice(0, 80),
+            status,
+            excludeFromPainScore: status !== 'unverified',
+            normalRange: {
+              relaxed: String(nr.relaxed || '居家放鬆時呈現穩定自然狀態').trim().slice(0, 140),
+              alertOrEating: nr.alertOrEating ? String(nr.alertOrEating).trim().slice(0, 140) : undefined,
+              symmetryNote: nr.symmetryNote ? String(nr.symmetryNote).trim().slice(0, 140) : undefined,
+            },
+            updatedAt: nowIso,
+          };
+        });
+
+        const rawRanges = (parsed.normalRangesSummary && typeof parsed.normalRangesSummary === 'object'
+          ? parsed.normalRangesSummary
+          : {}) as Record<string, unknown>;
+
+        const extractedPassport: PetFeaturePassport = {
+          version: 1,
+          frontFaceImageUrl: '',
+          captureEnvironment: body.captureEnvironment || '健康放鬆居家環境',
+          aiExtractedSummary:
+            typeof parsed.aiExtractedSummary === 'string' && parsed.aiExtractedSummary.trim()
+              ? parsed.aiExtractedSummary.trim()
+              : `${body.petName || '毛孩'} 已建立正面五官個體基準與日常自然範圍。`,
+          traits,
+          normalRangesSummary: {
+            whiskers: String(rawRanges.whiskers || '日常自然放鬆微弧度，無明顯前傾繃緊'),
+            ears: String(rawRanges.ears || '雙耳自然立正或平緩向外打開'),
+            eyes: String(rawRanges.eyes || '雙眼自然明亮柔和'),
+            muzzleAndNose: String(rawRanges.muzzleAndNose || '口鼻輪廓平順飽滿'),
+          },
+          updatedAt: nowIso,
+        };
+
+        ctx.waitUntil(
+          logUserEvent(env, user.id, 'ai_passport_extract', '/app/onboarding-passport', body.petId || '', {
+            provider: aiResult.provider,
+            model: aiResult.model,
+            latencyMs,
+            qualityLevel: qualityGate.level,
+            traitCount: traits.length,
+          })
+        );
+
+        return jsonResponse(request, {
+          ok: true,
+          provider: aiResult.provider,
+          model: aiResult.model,
+          latencyMs,
+          animal_detected: true,
+          quality_gate: qualityGate,
+          face_box: faceBox,
+          extracted_passport: extractedPassport,
+        });
+      }
+
+      // ----------------------------------------------------------
       // 11. REAL AI #1: Multimodal FGS Visual Pain Screening
       //     POST /api/ai/fgs-analyze
       // ----------------------------------------------------------
@@ -1585,50 +2287,126 @@ export default {
           return jsonResponse(request, { error: '請上傳清晰的 JPG、PNG 或 WebP 寵物正面照片' }, 400);
         }
 
-        const speciesLabel = body.species === 'dog' ? '犬（Dog）' : '貓（Cat）';
-        const systemPrompt = `你是 PetPulse AI 的專業伴侶動物視覺初篩系統，依據蒙特婁大學 Feline Grimace Scale (FGS) 與犬隻臉部緊繃觀察指標進行非診斷性視覺評估。
-你必須只回傳一個合法 JSON 物件，不要加任何 markdown 說明或額外文字。
-遵守台灣《獸醫師法》：只能提供「居家視覺初篩與就醫分流建議」，絕不可下醫療確診。`;
+        const petRow = body.petId
+          ? await env.DB.prepare(
+              `SELECT name, species, breed, coat_length, trait_passport_json
+               FROM pets WHERE id = ? AND user_id = ? LIMIT 1`
+            )
+              .bind(body.petId, user.id)
+              .first<{
+                name: string;
+                species: string;
+                breed: string;
+                coat_length: string;
+                trait_passport_json: string;
+              }>()
+          : null;
 
-        const userPrompt = `請仔細觀察這張實際上傳的寵物照片（物種提示：${speciesLabel}，品種：${body.breed || '未填'}，毛長：${body.coatLength === 'long' ? '長毛' : '短毛'}）。
-請判斷畫面中是否真的有清楚的貓或狗臉部，並回傳以下精確 JSON 格式：
+        const petName = petRow?.name || body.petName || '毛孩';
+        const effectiveSpecies = (petRow?.species === 'dog' || body.species === 'dog' ? 'dog' : 'cat') as 'cat' | 'dog';
+        const effectiveBreed = petRow?.breed || body.breed || '未填';
+        const effectiveCoat = (petRow?.coat_length === 'long' || body.coatLength === 'long' ? 'long' : 'short') as
+          | 'long'
+          | 'short';
+        const storedPassport = parseStoredPassport(petRow?.trait_passport_json);
+
+        // Stage 1: Zero-Bias Quality Gate (never leaks pet passport text into quality check!)
+        const gate = await runVisionQualityGate(env, body.imageDataUrl);
+        if (gate.qualityGate.level === 'hard_reject' || !gate.animalDetected) {
+          const rejectLatency = Date.now() - startedAt;
+          const rejectFindings =
+            gate.qualityGate.retake_guidance ||
+            '拍攝條件不符合安全判讀門檻，為避免誤判毛孩情緒與疼痛狀態，請依提示重新拍攝。';
+          const rejectAdvice = '請於室內明亮散射光、關閉閃光燈且毛孩平靜平視鏡頭時重新拍攝正臉。';
+
+          ctx.waitUntil(
+            logUserEvent(env, user.id, 'ai_fgs_analyze', '/app/fgs-scan', body.petId || '', {
+              provider: gate.provider,
+              model: gate.model,
+              latencyMs: rejectLatency,
+              animalDetected: gate.animalDetected,
+              canScore: false,
+              qualityLevel: gate.qualityGate.level,
+              passportApplied: Boolean(storedPassport),
+              totalScore: null,
+              confidence: 0.25,
+            })
+          );
+
+          return jsonResponse(request, {
+            ok: true,
+            provider: gate.provider,
+            model: gate.model,
+            latencyMs: rejectLatency,
+            animal_detected: gate.animalDetected,
+            detected_species: gate.detectedSpecies !== 'unknown' ? gate.detectedSpecies : effectiveSpecies,
+            can_score: false,
+            quality_gate: gate.qualityGate,
+            passport_applied: Boolean(storedPassport),
+            matched_known_traits: [],
+            suspected_new_changes: [],
+            face_box: { cx: 0.5, cy: 0.48, w: 0.64, h: 0.7 },
+            scores: null,
+            confidence: 0.25,
+            warnings: gate.qualityGate.reasons,
+            visual_findings: rejectFindings,
+            triage_advice: rejectAdvice,
+          });
+        }
+
+        const passportContext = buildPassportPromptContext(storedPassport, petName);
+        const speciesLabel = effectiveSpecies === 'dog' ? '犬（Dog）' : '貓（Cat）';
+        const systemPrompt = `你是 PetPulse AI 的專業伴侶動物個體化視覺初篩系統，依據蒙特婁大學 Feline Grimace Scale (FGS) 與犬隻臉部緊繃觀察指標進行非診斷性視覺評估。
+先比對個體護照，再判讀疼痛變化：若上方提供這隻毛孩的個體特徵護照（例如天生鬍鬚下垂、特定色塊、雙耳微不對稱、獸醫核可之舊傷無毛），看到這些「已知正常範圍內特徵」時，必須在 matched_known_traits 列出且「排除於疼痛分數之外（不列異常）」。
+你必須只回傳一個合法 JSON 物件，不要加任何 markdown 說明。遵守台灣《獸醫師法》：只提供居家視覺觀察與就醫分流參考，絕不下醫療確診。`;
+
+        const userPrompt = `請仔細觀察這張照片（對象：${petName}，物種：${speciesLabel}，品種：${effectiveBreed}，毛長：${effectiveCoat === 'long' ? '長毛' : '短毛'}）。
+
+${passportContext}
+
+請回傳以下精確 JSON 格式：
 {
-  "animal_detected": true,
-  "detected_species": "cat" | "dog" | "unknown",
   "face_box": { "cx": 0.50, "cy": 0.48, "w": 0.62, "h": 0.68 },
   "coat_occlusion": false,
-  "lighting_warning": false,
-  "blur_warning": false,
-  "scores": {
-    "ear": 0,
-    "orbital": 0,
-    "muzzle": 0,
-    "whisker": 0,
-    "head": 0
-  },
+  "scores": { "ear": <0|1|2>, "orbital": <0|1|2>, "muzzle": <0|1|2>, "whisker": <0|1|2>, "head": <0|1|2> },
   "confidence": 0.88,
-  "visual_findings": "用繁體中文具體描述你在這張照片實際看到的耳朵角度、眼眶張合、口鼻與鬍鬚狀態（50-95字）",
-  "triage_advice": "用繁體中文給飼主具體的居家觀察與分流建議，並提醒非醫療診斷（40-80字）"
-}
-評分標準（每項 0=放鬆正常, 1=中度緊繃/不確定, 2=明顯疼痛/緊繃；若未偵測到動物臉部則 animal_detected=false 且分數全為 0）。
-face_box 為臉部中心 (cx, cy) 與寬高 (w, h) 的 0~1 正規化比例座標。`;
+  "matched_known_traits": [
+    { "trait_id": "護照內的 trait_id", "label": "特徵名稱", "region": "whisker", "exclusion_note": "說明本次看到此已知特徵並已排除異常警示" }
+  ],
+  "suspected_new_changes": [
+    { "region": "coat_skin", "label": "護照尚未記錄的新顯著外觀變化", "note": "簡短描述供飼主考慮加入追蹤" }
+  ],
+  "visual_findings": "用繁體中文描述在排除個體已知特徵後，這張照片實際看到的五官狀態（50-100字）",
+  "triage_advice": "用繁體中文給飼主具體的居家觀察建議，並提醒非醫療診斷（40-80字）"
+}`;
 
         const aiResult = await runVisionOrTextAI(env, {
           systemPrompt,
           userPrompt,
           imageDataUrl: body.imageDataUrl,
-          maxTokens: 700,
+          maxTokens: 780,
           temperature: 0.15,
         });
 
         const parsed = extractJsonObject(aiResult.text) || {};
+        const animalDetected = true;
+        const qualityGate = gate.qualityGate;
+        const canScore = true;
+
         const rawScores = (parsed.scores as Record<string, unknown>) || {};
         const ear = clampInt(rawScores.ear, 0, 2, 0);
         const orbital = clampInt(rawScores.orbital, 0, 2, 0);
         const muzzle = clampInt(rawScores.muzzle, 0, 2, 0);
         const whisker = clampInt(rawScores.whisker, 0, 2, 0);
         const head = clampInt(rawScores.head, 0, 2, 0);
-        const total = ear + orbital + muzzle + whisker + head;
+        const scoresPayload = {
+          ear,
+          orbital,
+          muzzle,
+          whisker,
+          head,
+          total: ear + orbital + muzzle + whisker + head,
+        };
 
         const rawBox = (parsed.face_box as Record<string, unknown>) || {};
         const faceBox = {
@@ -1638,24 +2416,64 @@ face_box 為臉部中心 (cx, cy) 與寬高 (w, h) 的 0~1 正規化比例座標
           h: clampFloat(rawBox.h, 0.35, 0.92, 0.7),
         };
 
-        const animalDetected = parsed.animal_detected !== false;
-        const warnings: string[] = [];
-        if (parsed.coat_occlusion) warnings.push('long_hair_occlusion');
-        if (parsed.lighting_warning) warnings.push('low_light');
-        if (parsed.blur_warning) warnings.push('motion_blur');
-        if (!animalDetected) warnings.push('no_animal_face_detected');
+        const warnings: string[] = [...qualityGate.reasons];
+        if (parsed.coat_occlusion && !warnings.includes('long_hair_occlusion')) warnings.push('long_hair_occlusion');
+        if (parsed.lighting_warning && !warnings.includes('low_light')) warnings.push('low_light');
+        if (parsed.blur_warning && !warnings.includes('motion_blur')) warnings.push('motion_blur');
+        if (!animalDetected && !warnings.includes('no_animal_face_detected')) warnings.push('no_animal_face_detected');
+
+        const rawMatched = Array.isArray(parsed.matched_known_traits) ? parsed.matched_known_traits : [];
+        const matchedKnownTraits = rawMatched
+          .filter((item) => item && typeof item === 'object')
+          .slice(0, 6)
+          .map((item) => {
+            const obj = item as Record<string, unknown>;
+            return {
+              trait_id: String(obj.trait_id || ''),
+              label: String(obj.label || '').trim().slice(0, 80),
+              region: normalizeTraitRegion(obj.region),
+              exclusion_note: String(obj.exclusion_note || '符合已登錄之個體正常特徵，已排除異常警示')
+                .trim()
+                .slice(0, 140),
+            };
+          })
+          .filter((item) => item.label.length > 0);
+
+        const rawChanges = Array.isArray(parsed.suspected_new_changes) ? parsed.suspected_new_changes : [];
+        const suspectedNewChanges = canScore
+          ? rawChanges
+              .filter((item) => item && typeof item === 'object')
+              .slice(0, 4)
+              .map((item) => {
+                const obj = item as Record<string, unknown>;
+                return {
+                  region: normalizeTraitRegion(obj.region),
+                  label: String(obj.label || '').trim().slice(0, 80),
+                  note: String(obj.note || '').trim().slice(0, 140),
+                };
+              })
+              .filter((item) => item.label.length > 0)
+          : [];
 
         const latencyMs = Date.now() - startedAt;
-        const visualFindings =
-          typeof parsed.visual_findings === 'string' && parsed.visual_findings.trim()
+        const visualFindings = !canScore
+          ? qualityGate.retake_guidance ||
+            (typeof parsed.visual_findings === 'string' && parsed.visual_findings.trim()
+              ? parsed.visual_findings.trim()
+              : '拍攝條件不符合安全判讀門檻，為避免誤判毛孩情緒與疼痛狀態，請依提示重新拍攝。')
+          : typeof parsed.visual_findings === 'string' && parsed.visual_findings.trim()
             ? parsed.visual_findings.trim()
-            : 'AI 視覺模型已完成五官結構評估，建議搭配手動微調 48 點確認耳朵與眼眶邊界。';
-        const triageAdvice =
-          typeof parsed.triage_advice === 'string' && parsed.triage_advice.trim()
+            : 'AI 視覺模型已完成個體基準對照與五官結構評估，建議可搭配手動微調 48 點確認邊界。';
+
+        const triageAdvice = !canScore
+          ? typeof parsed.triage_advice === 'string' && parsed.triage_advice.trim()
+            ? parsed.triage_advice.trim()
+            : '請於室內明亮散射光、關閉閃光燈且毛孩平靜平視鏡頭時重新拍攝正臉。'
+          : typeof parsed.triage_advice === 'string' && parsed.triage_advice.trim()
             ? parsed.triage_advice.trim()
             : '本結果僅供居家健康初篩參考，若毛孩出現食慾下降或呼吸急促，請儘速洽詢執業獸醫師。';
 
-        const confidence = clampFloat(parsed.confidence, 0.4, 0.99, animalDetected ? 0.86 : 0.42);
+        const confidence = clampFloat(parsed.confidence, 0.2, 0.99, canScore ? 0.86 : 0.25);
 
         ctx.waitUntil(
           logUserEvent(env, user.id, 'ai_fgs_analyze', '/app/fgs-scan', body.petId || '', {
@@ -1663,7 +2481,10 @@ face_box 為臉部中心 (cx, cy) 與寬高 (w, h) 的 0~1 正規化比例座標
             model: aiResult.model,
             latencyMs,
             animalDetected,
-            totalScore: total,
+            canScore,
+            qualityLevel: qualityGate.level,
+            passportApplied: Boolean(storedPassport),
+            totalScore: scoresPayload?.total ?? null,
             confidence,
           })
         );
@@ -1674,9 +2495,14 @@ face_box 為臉部中心 (cx, cy) 與寬高 (w, h) 的 0~1 正規化比例座標
           model: aiResult.model,
           latencyMs,
           animal_detected: animalDetected,
-          detected_species: String(parsed.detected_species || body.species || 'cat'),
+          detected_species: gate.detectedSpecies !== 'unknown' ? gate.detectedSpecies : effectiveSpecies,
+          can_score: canScore,
+          quality_gate: qualityGate,
+          passport_applied: Boolean(storedPassport),
+          matched_known_traits: matchedKnownTraits,
+          suspected_new_changes: suspectedNewChanges,
           face_box: faceBox,
-          scores: { ear, orbital, muzzle, whisker, head, total },
+          scores: scoresPayload,
           confidence,
           warnings,
           visual_findings: visualFindings,

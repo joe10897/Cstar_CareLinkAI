@@ -120,6 +120,7 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
   const meta = getHeaderMeta(path);
   const isLoginRoute = path.startsWith('/login');
   const isAdminRoute = path.startsWith('/admin');
+  const isOnboardingRoute = path.startsWith('/app/onboarding-passport');
   const shortCondition = selectedPet.chronic_conditions[0]?.includes('Stage 3') ||
     selectedPet.chronic_conditions[0]?.includes('第 3 期')
     ? 'IRIS III'
@@ -130,7 +131,8 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
 
   return (
     <>
-      <nav className="desktop-mode-bar" aria-label="PetPulse AI 系統端點與角色切換列">
+      {!isOnboardingRoute && (
+        <nav className="desktop-mode-bar" aria-label="PetPulse AI 系統端點與角色切換列">
         <span className="desktop-mode-bar__label">PetPulse 工作空間切換</span>
         <Link
           to="/app/home"
@@ -231,9 +233,10 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
             登入 / 註冊
           </Link>
         )}
-      </nav>
+        </nav>
+      )}
 
-      {!isLoginRoute && !isAdminRoute && (
+      {!isLoginRoute && !isAdminRoute && !isOnboardingRoute && (
         <header className="stitch-top-header">
           <div ref={headerInnerRef} className="stitch-top-header__inner">
             <div className="stitch-header-left">
@@ -371,10 +374,15 @@ export const TopPetHeader: React.FC<TopPetHeaderProps> = ({
                 onClick={() => setDropdownOpen(false)}
               >
                 <img
-                  src={meta.isSitterPortal ? CARELINK_ASSETS.sitterLinAvatar : CARELINK_ASSETS.ownerAvatar}
-                  alt={meta.isSitterPortal ? '認證保姆林芷晴' : '飼主個人檔案'}
+                  src={
+                    meta.isSitterPortal
+                      ? CARELINK_ASSETS.sitterLinAvatar
+                      : selectedPet?.baseline_image_url || CARELINK_ASSETS.ownerAvatar
+                  }
+                  alt={meta.isSitterPortal ? '認證保姆林芷晴' : selectedPet?.name || '毛孩檔案'}
                   width={34}
                   height={34}
+                  style={{ objectFit: 'cover' }}
                 />
               </Link>
             </div>

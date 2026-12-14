@@ -1,10 +1,13 @@
 /* Copyright (c) 2026 Simon C.-Y. Wong. All rights reserved. */
 import { useEffect, useRef, useState } from 'react';
 
+const openSheetStack: symbol[] = [];
+
 export function useSwipeSheet(
   open: boolean,
   onClose: () => void,
-  panelRef: React.RefObject<HTMLElement | null>
+  panelRef: React.RefObject<HTMLElement | null>,
+  dismissible = true
 ): { dragY: number; isDragging: boolean } {
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -19,25 +22,31 @@ export function useSwipeSheet(
       return;
     }
 
-    const prevOverflow = document.body.style.overflow;
+    const layerToken = Symbol('sheet-layer');
+    openSheetStack.push(layerToken);
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
+      if (!dismissible) return;
+      if (e.key === 'Escape' && openSheetStack[openSheetStack.length - 1] === layerToken) {
         onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      const idx = openSheetStack.lastIndexOf(layerToken);
+      if (idx >= 0) openSheetStack.splice(idx, 1);
+      if (openSheetStack.length === 0) {
+        document.body.style.overflow = '';
+      }
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, dismissible]);
 
   useEffect(() => {
     const panel = panelRef.current;
-    if (!open || !panel) return;
+    if (!open || !panel || !dismissible) return;
 
     let startY = 0;
     let startTime = 0;
@@ -96,7 +105,7 @@ export function useSwipeSheet(
       panel.removeEventListener('touchend', onTouchEnd);
       panel.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [open, panelRef]);
+  }, [open, panelRef, dismissible]);
 
   return { dragY, isDragging };
 }

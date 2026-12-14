@@ -63,6 +63,11 @@ const AdminBetaAnalyticsPage = lazy(() =>
 const ShareablePacketPage = lazy(() =>
   import('./pages/ShareablePacketPage').then((m) => ({ default: m.ShareablePacketPage }))
 );
+const PetPassportOnboardingPage = lazy(() =>
+  import('./pages/PetPassportOnboardingPage').then((m) => ({
+    default: m.PetPassportOnboardingPage,
+  }))
+);
 
 const CORE_TAB_ROUTES = [
   '/app/home',
@@ -91,7 +96,10 @@ const RouteSkeleton: React.FC = () => (
   </div>
 );
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const ProtectedRoute: React.FC<{
+  children: React.ReactNode;
+  needsPassportOnboarding?: boolean;
+}> = ({ children, needsPassportOnboarding = false }) => {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
@@ -107,13 +115,17 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
+  if (needsPassportOnboarding && !location.pathname.startsWith('/app/onboarding-passport')) {
+    return <Navigate to="/app/onboarding-passport" replace />;
+  }
+
   return <>{children}</>;
 };
 
 const AppLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, workspaceVersion } = useAuth();
+  const { isAuthenticated, user, workspaceVersion } = useAuth();
   const {
     hapticEnabled,
     toggleHapticAudio,
@@ -155,7 +167,15 @@ const AppLayout: React.FC = () => {
   const path = location.pathname;
   const isAdminRoute = path.startsWith('/admin');
   const isLoginRoute = path.startsWith('/login');
+  const isOnboardingRoute = path.startsWith('/app/onboarding-passport');
   const isFgsRoute = path.startsWith('/app/fgs-scan');
+  const needsPassportOnboarding = Boolean(
+    isAuthenticated &&
+      user?.role === 'owner' &&
+      !user?.is_demo &&
+      pets.length > 0 &&
+      !pets.some((p) => p.passport_completed)
+  );
   const currentTabIndex = getTabIndex(path);
 
   const prevTabRef = useRef<number>(currentTabIndex);
@@ -189,6 +209,7 @@ const AppLayout: React.FC = () => {
       isAuthenticated &&
       !isAdminRoute &&
       !isLoginRoute &&
+      !isOnboardingRoute &&
       !path.startsWith('/packet/') &&
       !path.startsWith('/sitter/') &&
       currentTabIndex >= 0,
@@ -387,9 +408,27 @@ const AppLayout: React.FC = () => {
                     element={<ShareablePacketPage />}
                   />
                   <Route
+                    path="/app/onboarding-passport"
+                    element={
+                      <ProtectedRoute needsPassportOnboarding={false}>
+                        {!needsPassportOnboarding ? (
+                          <Navigate to="/app/home" replace />
+                        ) : (
+                          <PetPassportOnboardingPage
+                            selectedPet={selectedPet}
+                            onPetUpdated={refreshPets}
+                            onTriggerTap={triggerWaterDropTap}
+                            onTriggerConfirm={triggerConfirmChord}
+                            onNotify={handleNotify}
+                          />
+                        )}
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
                     path="/app/home"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <HomeDailyPage
                           selectedPet={selectedPet}
                           hapticEnabled={hapticEnabled}
@@ -407,7 +446,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/daily"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <HomeDailyPage
                           selectedPet={selectedPet}
                           hapticEnabled={hapticEnabled}
@@ -425,7 +464,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/fgs-scan"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <FGSScannerPage
                           selectedPet={selectedPet}
                           onPetUpdated={refreshPets}
@@ -439,7 +478,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/fgs-scanner"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <FGSScannerPage
                           selectedPet={selectedPet}
                           onPetUpdated={refreshPets}
@@ -453,7 +492,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/chat"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <AIChatTriagePage
                           selectedPet={selectedPet}
                           onTriggerTap={triggerWaterDropTap}
@@ -466,7 +505,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/trends"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <TrendsBloodPage
                           selectedPet={selectedPet}
                           onTriggerTap={triggerWaterDropTap}
@@ -479,7 +518,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/blood-test"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <TrendsBloodPage
                           selectedPet={selectedPet}
                           onTriggerTap={triggerWaterDropTap}
@@ -492,7 +531,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/sitters"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <SitterHandoverPage
                           selectedPet={selectedPet}
                           onTriggerTap={triggerWaterDropTap}
@@ -505,7 +544,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/sitter"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <SitterHandoverPage
                           selectedPet={selectedPet}
                           onTriggerTap={triggerWaterDropTap}
@@ -518,7 +557,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/clinics"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <SitterHandoverPage
                           selectedPet={selectedPet}
                           onTriggerTap={triggerWaterDropTap}
@@ -531,11 +570,12 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/profile"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <PetProfilePage
                           pets={pets}
                           selectedPet={selectedPet}
                           onSelectPet={handleSelectPet}
+                          onPetUpdated={refreshPets}
                           onTriggerTap={triggerWaterDropTap}
                           onTriggerConfirm={triggerConfirmChord}
                           onNotify={handleNotify}
@@ -546,7 +586,7 @@ const AppLayout: React.FC = () => {
                   <Route
                     path="/app/feedback"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute needsPassportOnboarding={needsPassportOnboarding}>
                         <BetaFeedbackPage
                           onTriggerTap={triggerWaterDropTap}
                           onTriggerConfirm={triggerConfirmChord}
@@ -588,7 +628,7 @@ const AppLayout: React.FC = () => {
         </div>
       </main>
 
-      {pinnedMiniWidget && isAuthenticated && !isAdminRoute && !isLoginRoute && (
+      {pinnedMiniWidget && isAuthenticated && !isAdminRoute && !isLoginRoute && !isOnboardingRoute && (
         <aside className="floating-mini-widget" aria-label="懸浮桌面迷你健康小工具">
           <div className="floating-mini-widget__head">
             <span className="floating-mini-widget__title">
@@ -675,7 +715,7 @@ const AppLayout: React.FC = () => {
         />
       )}
 
-      {isAuthenticated && !isAdminRoute && !isLoginRoute && (
+      {isAuthenticated && !isAdminRoute && !isLoginRoute && !isOnboardingRoute && (
         <BottomTabBar onTriggerTap={triggerWaterDropTap} />
       )}
     </div>

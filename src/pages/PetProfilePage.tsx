@@ -9,11 +9,14 @@ import {
 } from '../services/carelinkStore';
 import { apiClient } from '../services/apiClient';
 import { useAuth } from '../contexts/AuthContext';
+import { TRAIT_REGION_LABELS, TRAIT_STATUS_META, type PetFeaturePassport } from '../types/petPassport';
+import { PetPassportDrawer } from '../components/widgets/PetPassportSheets';
 
 export interface PetProfilePageProps {
   pets: PetProfile[];
   selectedPet: PetProfile;
   onSelectPet: (petId: string) => void;
+  onPetUpdated?: () => void;
   onTriggerTap: () => void;
   onTriggerConfirm: () => void;
   onNotify: (msg: string, detail?: string) => void;
@@ -23,6 +26,7 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
   pets,
   selectedPet,
   onSelectPet,
+  onPetUpdated,
   onTriggerTap,
   onTriggerConfirm,
   onNotify,
@@ -40,6 +44,7 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
   const [newPetCoat, setNewPetCoat] = useState<'short' | 'long'>('short');
   const [newPetCondition, setNewPetCondition] = useState('');
   const [isCreatingPet, setIsCreatingPet] = useState(false);
+  const [passportDrawerOpen, setPassportDrawerOpen] = useState(false);
 
   const latestBlood = carelinkStore
     .getBloodTestRecords(selectedPet.id)
@@ -71,8 +76,9 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
       setNewPetBreed('');
       setNewPetCondition('');
       setShowAddPet(false);
+      setPassportDrawerOpen(true);
       onTriggerConfirm();
-      onNotify(`已新增毛孩檔案「${newPetName.trim()}」`, '已同步儲存於 Cloudflare D1 資料庫');
+      onNotify(`已新增毛孩檔案「${newPetName.trim()}」`, '請接續拍攝正面頭像以建立個體特徵護照');
     } catch (err) {
       onNotify('新增毛孩失敗', err instanceof Error ? err.message : undefined);
     } finally {
@@ -307,44 +313,76 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
         </div>
       </section>
 
-      {/* 3. 0-Baseline Calibration Card */}
+      {/* 3. Pet Feature Passport & 0-Baseline Card */}
       <section className="stitch-card" aria-labelledby="baseline-calib-heading">
         <div className="stitch-pet-row">
           <div>
             <h2 id="baseline-calib-heading" style={{ fontSize: '15px', fontWeight: 700 }}>
-              0 分健康臉部基準照
+              個體特徵護照與 0 分基準頭像
             </h2>
-            <span className="brand-subtitle">Feline Grimace Scale Zero Baseline</span>
+            <span className="brand-subtitle">Pet Feature Passport & Zero Baseline</span>
           </div>
-          <span className="status-chip status-chip--green">雲端同步</span>
+          <span
+            className={
+              selectedPet.passport_completed
+                ? 'status-chip status-chip--green'
+                : 'status-chip status-chip--yellow'
+            }
+          >
+            {selectedPet.passport_completed ? '已建檔' : '待完善'}
+          </span>
         </div>
 
         <div className="stitch-toast-banner" style={{ alignItems: 'flex-start' }}>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', minWidth: 0 }}>
             <img
               src={selectedPet.baseline_image_url}
-              alt={`${selectedPet.name} 零分基準照`}
-              style={{ width: '56px', height: '56px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0 }}
+              alt={`${selectedPet.name} 零分基準頭像`}
+              style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
             />
             <div style={{ minWidth: 0 }}>
               <div className="mono-val" style={{ fontSize: '12px', fontWeight: 700 }}>
-                Base-001 (EAR {(selectedPet.baseline_metrics?.leftEAR ?? 0.42).toFixed(3)})
+                已記憶 {selectedPet.trait_passport?.traits.length ?? 0} 項個體特徵 · EAR{' '}
+                {(selectedPet.baseline_metrics?.leftEAR ?? 0.42).toFixed(3)}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-on-dark-muted)' }}>
-                用於往後每次疼痛視覺初篩之個人化 Δ 基準對照
+                {selectedPet.trait_passport?.aiExtractedSummary ||
+                  'AI 快篩前會先比對本護照之個體正常範圍，避免誤判天生特徵'}
               </div>
             </div>
           </div>
           <span className="status-chip status-chip--green mono-val">0/10</span>
         </div>
 
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } })}
-        >
-          拍攝或更新 0 分健康基準照
-        </button>
+        {selectedPet.trait_passport && selectedPet.trait_passport.traits.length > 0 && (
+          <div className="pet-pill-group">
+            {selectedPet.trait_passport.traits.slice(0, 3).map((trait) => (
+              <span key={trait.id} className={TRAIT_STATUS_META[trait.status].chipClass}>
+                {TRAIT_REGION_LABELS[trait.region]}：{trait.label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="split-grid-2">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              onTriggerTap();
+              setPassportDrawerOpen(true);
+            }}
+          >
+            管理個體特徵護照
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => navigate('/app/fgs-scan?camera=1', { state: { openCameraTs: Date.now() } })}
+          >
+            拍攝／更新基準照
+          </button>
+        </div>
       </section>
 
       {/* 4. Clinic Access & Sync Matrix */}
@@ -401,6 +439,26 @@ export const PetProfilePage: React.FC<PetProfilePageProps> = ({
         </div>
         <span className="engine-badge mono-val">Cloudflare Workers AI</span>
       </footer>
+
+      <PetPassportDrawer
+        open={passportDrawerOpen}
+        pet={selectedPet}
+        onClose={() => setPassportDrawerOpen(false)}
+        onSavePassport={async (updatedPassport: PetFeaturePassport) => {
+          await carelinkStore.updatePetPassport(selectedPet.id, updatedPassport, {
+            passportCompleted: true,
+          });
+          await refreshWorkspace();
+          onPetUpdated?.();
+          onNotify(
+            `已更新「${selectedPet.short_name || selectedPet.name}」個體特徵護照`,
+            '正面頭像與特徵正常範圍已同步至雲端 D1'
+          );
+        }}
+        onTriggerTap={onTriggerTap}
+        onTriggerConfirm={onTriggerConfirm}
+        onNotify={onNotify}
+      />
     </>
   );
 };
