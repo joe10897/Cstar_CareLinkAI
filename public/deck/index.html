@@ -67,7 +67,7 @@ html, body {
   background: rgba(255, 255, 255, 0.06);
 }
 #top-progress-fill {
-  height: 100%; width: 14.2857%;
+  height: 100%; width: 10%;
   background: linear-gradient(90deg, var(--emerald), var(--cyan), #A7F3D0);
   box-shadow: 0 0 18px rgba(77, 235, 169, 0.85);
   transition: width 0.52s cubic-bezier(0.16, 1, 0.3, 1);
@@ -655,11 +655,92 @@ input[type=range]#user-slider::-moz-range-thumb {
   opacity: 0; pointer-events: none; transform: translate(-50%, 16px);
 }
 .nav-dot {
-  width: 31px; height: 31px; border-radius: 50%; border: 1px solid rgba(148,163,184,.35);
-  background: rgba(255,255,255,.05); color: #CBD5E1; font-size: 14px; font-weight: 800;
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(148,163,184,.35);
+  background: rgba(255,255,255,.05); color: #CBD5E1; font-size: 13px; font-weight: 800;
   cursor: pointer; font-family: var(--font); transition: all .2s;
 }
 .nav-dot.active { background: var(--emerald); color: #041317; border-color: var(--emerald); transform: scale(1.1); }
+.nav-dot.qa-dot { border-color: rgba(34,211,238,.45); color: #67E8F9; background: rgba(34,211,238,.08); }
+.nav-dot.qa-dot.active { background: linear-gradient(135deg, var(--cyan), var(--emerald)); color: #041317; border-color: var(--cyan); }
+.dock-sep {
+  font-size: 11px; font-weight: 900; letter-spacing: 0.05em; color: var(--amber);
+  padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35);
+  margin: 0 2px; white-space: nowrap;
+}
+
+/* ==================== SLIDES 8-10 JUDGE Q&A APPENDIX ==================== */
+.qa-badge {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 999px;
+  background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.42);
+  color: var(--amber); font-size: 14px; font-weight: 900; letter-spacing: 0.04em;
+}
+.qa-grid { display: grid; grid-template-columns: 1.04fr 0.96fr; gap: 26px; margin-top: 16px; flex: 1; min-height: 0; }
+.qa-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.qa-tab-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.qa-tab {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px 14px; border-radius: 14px; cursor: pointer; font-family: var(--font);
+  border: 1.5px solid rgba(77,235,169,.24); background: rgba(8,22,29,.78); color: #CBD5E1;
+  font-size: 17px; font-weight: 800; transition: all .22s cubic-bezier(0.22,1,0.36,1);
+}
+.qa-tab:hover { border-color: rgba(77,235,169,.55); color: #FFF; }
+.qa-tab.active {
+  background: rgba(77,235,169,.18); border-color: var(--emerald); color: #FFF;
+  box-shadow: 0 8px 24px rgba(77,235,169,.20);
+}
+.qa-tab.t-cyan.active { background: rgba(34,211,238,.18); border-color: var(--cyan); box-shadow: 0 8px 24px rgba(34,211,238,.20); }
+.qa-tab.t-amber.active { background: rgba(251,191,36,.18); border-color: var(--amber); box-shadow: 0 8px 24px rgba(251,191,36,.18); }
+
+.s8-bullet-card {
+  padding: 15px 18px; border-radius: 16px; background: rgba(4,12,16,.84);
+  border: 1px solid rgba(77,235,169,.22); display: flex; flex-direction: column; gap: 5px;
+}
+.s8-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.s8-kpi {
+  background: rgba(4,12,16,.86); border: 1px solid rgba(77,235,169,.24);
+  border-radius: 15px; padding: 13px 16px;
+}
+.s8-bar-anim { transition: width 0.45s cubic-bezier(0.22,1,0.36,1), height 0.45s cubic-bezier(0.22,1,0.36,1), y 0.45s cubic-bezier(0.22,1,0.36,1); }
+
+.s9-factor {
+  padding: 16px 20px; border-radius: 18px; cursor: pointer; border-left: 5px solid transparent;
+  transition: all 0.25s cubic-bezier(0.22,1,0.36,1);
+}
+.s9-factor.active { background: rgba(77,235,169,.14); border-left-color: var(--emerald); transform: translateX(4px); }
+.s9-factor.f-amber.active { background: rgba(251,191,36,.12); border-left-color: var(--amber); }
+.s9-factor.f-cyan.active { background: rgba(34,211,238,.12); border-left-color: var(--cyan); }
+.s9-verdict {
+  padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--emerald);
+  background: rgba(77,235,169,.10); transition: all 0.25s ease;
+}
+.s9-verdict.v-reject { border-color: var(--rose); background: rgba(251,113,133,.12); }
+.s9-verdict.v-caution { border-color: var(--amber); background: rgba(251,191,36,.12); }
+
+.s10-card { padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
+.s10-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 16.5px; line-height: 1.48; color: #E2E8F0; }
+.s10-list li { position: relative; padding-left: 16px; }
+.s10-list li::before {
+  content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan);
+}
+.s10-list.l-em li::before { background: var(--emerald); }
+.s10-node {
+  padding: 14px 18px; border-radius: 16px; background: rgba(4,12,16,.88);
+  border: 1.5px solid rgba(148,163,184,.28); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  transition: all 0.24s cubic-bezier(0.22,1,0.36,1);
+}
+.s10-node:hover { border-color: rgba(77,235,169,.55); }
+.s10-node.active {
+  border-color: var(--emerald); background: rgba(77,235,169,.14);
+  box-shadow: 0 0 22px rgba(77,235,169,.20); transform: translateX(4px);
+}
+.s10-node.n-amber.active { border-color: var(--amber); background: rgba(251,191,36,.13); box-shadow: 0 0 22px rgba(251,191,36,.20); }
+.s10-node.n-cyan.active { border-color: var(--cyan); background: rgba(34,211,238,.13); box-shadow: 0 0 22px rgba(34,211,238,.20); }
+.s10-conn-line {
+  width: 2px; height: 14px; margin: 0 auto;
+  background: linear-gradient(180deg, var(--emerald), var(--cyan));
+  box-shadow: 0 0 10px rgba(77,235,169,.6);
+}
 .dock-btn {
   display: inline-flex; align-items: center; gap: 5px;
   cursor: pointer; border: 1px solid rgba(148,163,184,.3); background: rgba(255,255,255,.06);
@@ -1510,6 +1591,292 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
       </div>
     </section>
 
+    <!-- ==================== SLIDE 8 (Q&A APPENDIX 01) ==================== -->
+    <section class="slide" data-slide="7">
+      <div class="eyebrow anim-left" style="--d:50ms"><span class="qa-badge"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span>Q&amp;A 附錄 01</span></span><span>BUSINESS MODEL, GTM &amp; UNIT ECONOMICS</span></div>
+      <h1 class="slide-h1 anim-left" style="--d:110ms">營運模式、<span class="hi">零廣告行銷策略</span>與 <span class="hi-cyan">獲利可行性試算</span></h1>
+
+      <div class="qa-grid">
+        <div class="qa-col anim-left" style="--d:180ms">
+          <div class="qa-tab-row">
+            <button class="qa-tab active" id="s8-tab-b2c" onclick="setS8Tab('b2c')"><svg class="ui-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg><span>B2C 雙軌訂閱</span></button>
+            <button class="qa-tab t-cyan" id="s8-tab-gtm" onclick="setS8Tab('gtm')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg><span>裂變行銷策略</span></button>
+            <button class="qa-tab t-amber" id="s8-tab-b2b" onclick="setS8Tab('b2b')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span>Phase 2 B2B</span></button>
+          </div>
+
+          <div class="glass-card" id="s8-detail-card" style="padding:22px 24px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+            <div>
+              <div id="s8-tab-kicker" style="font-size:15px;color:var(--emerald);font-weight:800;letter-spacing:.04em;">PILLAR 01｜FREEMIUM + PRO SUBSCRIPTION</div>
+              <h2 id="s8-tab-title" style="font-size:28px;font-weight:900;color:#FFF;margin-top:4px;">雙軌訂閱：免費日常留存 × Pro NT$ 149 / 月</h2>
+            </div>
+            <div id="s8-tab-bullets" style="display:flex;flex-direction:column;gap:12px;flex:1;justify-content:center;"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div class="glass-card" style="padding:13px 15px;">
+              <div style="font-size:13px;color:var(--emerald);font-weight:800;">訂閱定價</div>
+              <div style="font-size:22px;font-weight:900;color:#FFF;margin-top:2px;">NT$ 149 / 月</div>
+              <div style="font-size:13.5px;color:var(--muted);">夜間急診費用 1/10</div>
+            </div>
+            <div class="glass-card" style="padding:13px 15px;">
+              <div style="font-size:13px;color:var(--cyan);font-weight:800;">單戶變動成本</div>
+              <div style="font-size:22px;font-weight:900;color:#FFF;margin-top:2px;">NT$ 22 / 戶</div>
+              <div style="font-size:13.5px;color:var(--muted);">無伺服器邊緣推論</div>
+            </div>
+            <div class="glass-card" style="padding:13px 15px;">
+              <div style="font-size:13px;color:var(--amber);font-weight:800;">損益兩平門檻</div>
+              <div style="font-size:22px;font-weight:900;color:#FFF;margin-top:2px;">382 戶</div>
+              <div style="font-size:13.5px;color:var(--muted);">推估邊際毛利 ~79%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card qa-col anim-right" style="--d:240ms;padding:22px 24px;justify-content:space-between;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <div style="font-size:15px;color:var(--cyan);font-weight:800;letter-spacing:.04em;">FINANCIAL SCALE SIMULATOR</div>
+              <div style="font-size:25px;font-weight:900;color:#FFF;">邊緣營運試算模型（點選規模階段）</div>
+            </div>
+            <span style="padding:5px 12px;border-radius:999px;background:rgba(34,211,238,.14);border:1px solid rgba(34,211,238,.4);color:var(--cyan);font-size:13px;font-weight:800;white-space:nowrap;">邊緣營運試算模型</span>
+          </div>
+
+          <div class="qa-tab-row">
+            <button class="qa-tab active" id="s8-scale-0" onclick="setS8Scale(0)">382 戶｜兩平點</button>
+            <button class="qa-tab t-cyan" id="s8-scale-1" onclick="setS8Scale(1)">1,500 戶｜穩健成長</button>
+            <button class="qa-tab t-amber" id="s8-scale-2" onclick="setS8Scale(2)">5,000 戶｜生態擴張</button>
+          </div>
+
+          <div class="s8-kpi-grid">
+            <div class="s8-kpi">
+              <div style="font-size:14px;color:var(--muted);font-weight:700;">預估月訂閱總營收 (149×N)</div>
+              <div id="s8-k-rev" style="font-size:32px;font-weight:900;color:var(--emerald);margin-top:3px;">NT$ 56,918</div>
+            </div>
+            <div class="s8-kpi">
+              <div style="font-size:14px;color:var(--muted);font-weight:700;">總月營運成本 (48.5k + 22×N)</div>
+              <div id="s8-k-cost" style="font-size:32px;font-weight:900;color:var(--amber);margin-top:3px;">NT$ 56,918</div>
+            </div>
+            <div class="s8-kpi">
+              <div style="font-size:14px;color:var(--muted);font-weight:700;">預估月淨利貢獻</div>
+              <div id="s8-k-net" style="font-size:32px;font-weight:900;color:#FFF;margin-top:3px;">NT$ 0 (兩平)</div>
+            </div>
+            <div class="s8-kpi">
+              <div style="font-size:14px;color:var(--muted);font-weight:700;">營業淨利率 / 單位邊際毛利</div>
+              <div id="s8-k-margin" style="font-size:32px;font-weight:900;color:var(--cyan);margin-top:3px;">0.0% / ~79%</div>
+            </div>
+          </div>
+
+          <div style="background:rgba(3,10,14,.86);border:1px solid rgba(77,235,169,.24);border-radius:16px;padding:14px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--muted);margin-bottom:8px;">
+              <span>三階段營收 vs 總成本 vs 淨利結構（單位：千元 / 月）</span>
+              <span style="display:inline-flex;gap:12px;">
+                <span style="color:var(--emerald);font-weight:800;">營收</span>
+                <span style="color:var(--amber);font-weight:800;">成本</span>
+                <span style="color:var(--cyan);font-weight:800;">淨利</span>
+              </span>
+            </div>
+            <svg viewBox="0 0 640 198" style="width:100%;height:192px;display:block;">
+              <line x1="36" y1="162" x2="620" y2="162" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
+              <line x1="36" y1="112" x2="620" y2="112" stroke="rgba(148,163,184,0.12)" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="36" y1="62" x2="620" y2="62" stroke="rgba(148,163,184,0.12)" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="36" y1="16" x2="620" y2="16" stroke="rgba(148,163,184,0.12)" stroke-width="1" stroke-dasharray="3 4"/>
+              <text x="28" y="166" text-anchor="end" fill="#64748B" font-size="11" font-family="sans-serif">0</text>
+              <text x="28" y="116" text-anchor="end" fill="#64748B" font-size="11" font-family="sans-serif">250k</text>
+              <text x="28" y="66" text-anchor="end" fill="#64748B" font-size="11" font-family="sans-serif">500k</text>
+              <text x="28" y="20" text-anchor="end" fill="#64748B" font-size="11" font-family="sans-serif">750k</text>
+
+              <!-- Active highlight box -->
+              <rect id="s8-bar-hi" x="52" y="8" width="166" height="178" rx="12" fill="rgba(77,235,169,0.09)" stroke="rgba(77,235,169,0.55)" stroke-width="1.5"/>
+
+              <!-- Group 0: 382 (rev 56.9k -> h=11, cost 56.9k -> h=11, net 0) -->
+              <rect x="74" y="150" width="32" height="12" rx="4" fill="#4DEBA9"/>
+              <rect x="114" y="150" width="32" height="12" rx="4" fill="#FBBF24"/>
+              <rect x="154" y="160" width="32" height="2" rx="2" fill="#22D3EE"/>
+              <text x="135" y="142" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="800" font-family="sans-serif">57k / 兩平</text>
+              <text x="135" y="180" text-anchor="middle" fill="#CBD5E1" font-size="13" font-weight="800" font-family="sans-serif">382 戶</text>
+
+              <!-- Group 1: 1500 (rev 223.5k -> h=44, cost 81.5k -> h=16, net 142k -> h=28) -->
+              <rect x="262" y="118" width="32" height="44" rx="4" fill="#4DEBA9"/>
+              <rect x="302" y="146" width="32" height="16" rx="4" fill="#FBBF24"/>
+              <rect x="342" y="134" width="32" height="28" rx="4" fill="#22D3EE"/>
+              <text x="323" y="110" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="800" font-family="sans-serif">224k (+142k)</text>
+              <text x="323" y="180" text-anchor="middle" fill="#CBD5E1" font-size="13" font-weight="800" font-family="sans-serif">1,500 戶</text>
+
+              <!-- Group 2: 5000 (rev 745k -> h=145, cost 158.5k -> h=31, net 586.5k -> h=114) -->
+              <rect x="450" y="17" width="32" height="145" rx="4" fill="#4DEBA9"/>
+              <rect x="490" y="131" width="32" height="31" rx="4" fill="#FBBF24"/>
+              <rect x="530" y="48" width="32" height="114" rx="4" fill="#22D3EE"/>
+              <text x="511" y="12" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="800" font-family="sans-serif">745k (+586k)</text>
+              <text x="511" y="180" text-anchor="middle" fill="#CBD5E1" font-size="13" font-weight="800" font-family="sans-serif">5,000 戶</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9 (Q&A APPENDIX 02) ==================== -->
+    <section class="slide" data-slide="8">
+      <div class="eyebrow anim-left" style="--d:50ms"><span class="qa-badge"><svg class="ui-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg><span>Q&amp;A 附錄 02</span></span><span>BIOLOGICAL VARIATION &amp; ZERO-BIAS QUALITY GATE</span></div>
+      <h1 class="slide-h1 anim-left" style="--d:110ms">品種／情緒／疼痛類型差異 × <span class="hi">三道準確度防線</span></h1>
+
+      <div class="qa-grid">
+        <div class="qa-col anim-left" style="--d:180ms;justify-content:space-between;">
+          <div class="glass-card s9-factor active" id="s9-factor-breed" onclick="setS9Factor('breed')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:23px;color:var(--emerald);">防線 01｜品種與外觀差異（扁臉／折耳／長毛／先天色塊）</strong>
+              <span style="font-size:14px;color:var(--emerald);font-weight:800;">個體護照 + D_base</span>
+            </div>
+            <div style="font-size:17.5px;color:#E2E8F0;line-height:1.52;margin-top:6px;">
+              <strong>註冊強制建立「個體特徵護照 (Feature Passport)」：</strong>正面照自動設為可更新頭像 ＋ AI 萃取 4 類狀態標籤（天生／長期穩定／獸醫核可正常變化／尚未確認），再結合雙眼內角距 <code style="color:var(--cyan)">D_base</code> 無尺度正規化與 0 分個體基線 Δ%，並支援 HITL 48 點微調。
+            </div>
+          </div>
+
+          <div class="glass-card s9-factor f-amber" id="s9-factor-emotion" onclick="setS9Factor('emotion')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:23px;color:var(--amber);">防線 02｜情緒與環境光影干擾（警覺／進食／打哈欠／背光）</strong>
+              <span style="font-size:14px;color:var(--amber);font-weight:800;">動態區間 + 品質閘門</span>
+            </div>
+            <div style="font-size:17.5px;color:#E2E8F0;line-height:1.52;margin-top:6px;">
+              <strong>動態正常範圍記憶：</strong>紀錄放鬆 vs. 警覺／進食／左右對稱區間，而非死記單張照；搭配 <strong>零偏見兩級品質閘門 (<code style="color:var(--amber)">runVisionQualityGate()</code>)</strong>：無清晰正臉、失焦、極暗、閃光反光、極端仰拍或打哈欠舔毛直接退件 <code style="color:var(--rose)">scores: null</code> 絕不硬猜；Soft Caution 則標記低信心。
+            </div>
+          </div>
+
+          <div class="glass-card s9-factor f-cyan" id="s9-factor-pain" onclick="setS9Factor('pain')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:23px;color:var(--cyan);">防線 03｜急慢性疼痛類型差異（急性牙腹痛 vs 慢性關節／腎病）</strong>
+              <span style="font-size:14px;color:var(--cyan);font-weight:800;">三軌交叉驗證</span>
+            </div>
+            <div style="font-size:17.5px;color:#E2E8F0;line-height:1.52;margin-top:6px;">
+              慢性疼痛或 CKD 沉鬱常僅表現輕微低頭或食慾飲水波動，單靠臉部快照易漏抓。系統強制將 FGS 與 <strong>日飲水雙模式 × 乾濕食成分 × 血檢 CREA/SDMA</strong> 三軌時間軸疊合，搭配 AI 病歷分流交叉確認。
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card qa-col anim-right" style="--d:240ms;padding:22px 24px;justify-content:space-between;">
+          <div>
+            <div style="font-size:15px;color:var(--emerald);font-weight:800;letter-spacing:.04em;">ZERO-BIAS QUALITY GATE &amp; PASSPORT INSPECTOR</div>
+            <h2 style="font-size:27px;font-weight:900;color:#FFF;margin-top:4px;">實機防呆閘門與護照排除模擬</h2>
+          </div>
+
+          <div class="qa-tab-row">
+            <button class="qa-tab active" id="s9-sim-passport" onclick="setS9Sim('passport')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg><span>護照排除：吉吉案例</span></button>
+            <button class="qa-tab t-amber" id="s9-sim-reject" onclick="setS9Sim('reject')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>品質拒答：Hard Reject</span></button>
+            <button class="qa-tab t-cyan" id="s9-sim-caution" onclick="setS9Sim('caution')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg><span>低信心：Soft Caution</span></button>
+          </div>
+
+          <div class="s9-verdict" id="s9-verdict-banner">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <strong id="s9-v-title" style="font-size:21px;color:var(--emerald);">PASS｜護照命中天生特徵，排除異常加分</strong>
+              <span id="s9-v-badge" style="padding:4px 11px;border-radius:999px;background:rgba(77,235,169,.2);color:var(--emerald);font-size:13px;font-weight:900;">FGS 0 / 10</span>
+            </div>
+            <div id="s9-v-desc" style="font-size:16.5px;color:#E2E8F0;line-height:1.48;margin-top:6px;"></div>
+          </div>
+
+          <div class="term-wrap" style="flex:1;display:flex;flex-direction:column;">
+            <div class="term-chrome">
+              <div class="term-dots"><span style="background:#FB7185"></span><span style="background:#FBBF24"></span><span style="background:#4DEBA9"></span></div>
+              <span id="s9-term-tag" style="font-size:13px;font-weight:800;color:var(--emerald);">POST /api/ai/fgs-analyze • RESPONSE JSON</span>
+            </div>
+            <pre id="s9-json" class="payload-box" style="font-size:15px;line-height:1.56;flex:1;"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10 (Q&A APPENDIX 03) ==================== -->
+    <section class="slide" data-slide="9">
+      <div class="eyebrow anim-left" style="--d:50ms"><span class="qa-badge"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg><span>Q&amp;A 附錄 03</span></span><span>AI MODEL SELECTION &amp; EDGE-CLOUD COMPUTE SPLIT</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;">
+        <h1 class="slide-h1 anim-left" style="--d:110ms">疼痛分析模型選型 × <span class="hi">本地端</span>與<span class="hi-cyan">雲端算力分配</span></h1>
+        <div class="qa-tab-row anim-right" style="--d:160ms;width:550px;flex-shrink:0;">
+          <button class="qa-tab active" style="white-space:nowrap;" id="s10-btn-live" onclick="setS10Mode('live')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg><span>目前雲端實機 (LIVE)</span></button>
+          <button class="qa-tab t-cyan" style="white-space:nowrap;" id="s10-btn-next" onclick="setS10Mode('next')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg><span>下階段端雲混合 (NEXT)</span></button>
+        </div>
+      </div>
+
+      <div id="s10-mode-banner" class="anim" style="--d:200ms;margin-top:12px;padding:10px 18px;border-radius:14px;background:rgba(77,235,169,.11);border:1px solid rgba(77,235,169,.38);font-size:17px;color:#E2E8F0;display:flex;align-items:center;justify-content:space-between;gap:14px;">
+        <span id="s10-mode-txt"><strong style="color:var(--emerald);">目前實機模式 (LIVE)：</strong>瀏覽器負責影像壓縮、輔助線對位與 0ms 幾何重算；Cloudflare Workers AI (Llama 4 Scout + Mistral 3.1 備援) 執行零偏見品質閘門與多模態評估。</span>
+        <span id="s10-mode-pill" style="padding:3px 10px;border-radius:999px;background:rgba(77,235,169,.22);color:var(--emerald);font-size:13px;font-weight:900;white-space:nowrap;">PRODUCTION LIVE</span>
+      </div>
+
+      <div class="qa-grid" style="grid-template-columns:1.06fr 0.94fr;margin-top:14px;">
+        <div class="qa-col anim-left" style="--d:240ms;justify-content:space-between;">
+          <div class="glass-card s10-card" id="s10-card-local" style="border-left:5px solid var(--emerald);flex:1;justify-content:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:23px;color:var(--emerald);display:inline-flex;align-items:center;gap:8px;"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>本地端算力（Browser / PWA 裝置端）</span></strong>
+              <span id="s10-local-tag" style="font-size:13px;font-weight:800;color:var(--emerald);padding:3px 10px;border-radius:999px;background:rgba(77,235,169,.15);">0ms 幾何運算 + 預置 ONNX</span>
+            </div>
+            <ul class="s10-list l-em">
+              <li><strong>前端影像前處理：</strong>EXIF 方向自動校正與 Canvas 壓縮（<code style="color:var(--emerald)">&lt;= 900px</code>），節省上行頻寬</li>
+              <li><strong>相機即時對位輔助線：</strong>雙眼對位藍圈與耳尖弧線引導，從拍攝源頭降低誤判率</li>
+              <li><strong>0ms 48 點無尺度幾何運算（<code style="color:var(--emerald)">fgsGeometryCalculator.ts</code>）：</strong>拖曳微調端側即時重算，不耗雲端算力</li>
+              <li><strong>已預置端側推論引擎框架：</strong><code style="color:var(--cyan)">onnxruntime-web</code>（WebGPU / WASM-SIMD）＋ IndexedDB 快取，規劃掛載 <code style="color:var(--cyan)">yolov8n_int8</code> (~3.2 MB) + <code style="color:var(--cyan)">catflw_48pts_hrnet_w18_fp16</code> (~6.5 MB) 實測權重</li>
+            </ul>
+          </div>
+
+          <div class="glass-card s10-card" id="s10-card-cloud" style="border-left:5px solid var(--cyan);flex:1;justify-content:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:23px;color:var(--cyan);display:inline-flex;align-items:center;gap:8px;"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>雲端算力（Cloudflare Workers Edge + Workers AI）</span></strong>
+              <span id="s10-cloud-tag" style="font-size:13px;font-weight:800;color:var(--cyan);padding:3px 10px;border-radius:999px;background:rgba(34,211,238,.15);">Llama 4 + Mistral 備援</span>
+            </div>
+            <ul class="s10-list">
+              <li><strong>Step 1 零偏見品質閘門 + 主視覺模型：</strong><code style="color:var(--cyan)">@cf/meta/llama-4-scout-17b-16e-instruct</code>（拍攝檢查、護照萃取、48 點初篩與護照排除）</li>
+              <li><strong>自動降級備援與擴充槽：</strong>主模型異常自動切 <code style="color:var(--amber)">@cf/mistralai/mistral-small-3.1-24b-instruct</code>；預留 <code style="color:var(--amber)">GEMINI_API_KEY</code> 選配 <code style="color:var(--amber)">gemini-2.5-flash</code></li>
+              <li><strong>確定性防線與持久化：</strong>TypeScript 強制拒答守門員（<code style="color:var(--rose)">hard_reject</code> 清空分數）＋ <strong>Cloudflare D1</strong> 病歷護照永久保存</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="glass-card qa-col anim-right" style="--d:280ms;padding:20px 22px;justify-content:space-between;">
+          <div>
+            <div style="font-size:15px;color:var(--cyan);font-weight:800;letter-spacing:.04em;">INTERACTIVE INFERENCE PIPELINE（點擊節點檢視端雲分工）</div>
+            <div style="font-size:24px;font-weight:900;color:#FFF;margin-top:2px;">端雲協同推論管線拓撲</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div class="s10-node active" id="s10-node-local" onclick="selectS10Node('local')">
+              <div>
+                <div style="font-size:13px;color:var(--emerald);font-weight:800;">STAGE 01 • DEVICE / BROWSER</div>
+                <div style="font-size:19px;font-weight:900;color:#FFF;">瀏覽器幾何預處理 ＋ 相機對位</div>
+              </div>
+              <span id="s10-n-local-tag" style="font-size:13px;font-weight:800;color:var(--emerald);">LIVE 0ms</span>
+            </div>
+            <div class="s10-conn-line"></div>
+
+            <div class="s10-node n-amber" id="s10-node-gate" onclick="selectS10Node('gate')">
+              <div>
+                <div style="font-size:13px;color:var(--amber);font-weight:800;">STAGE 02 • WORKERS EDGE GATE</div>
+                <div style="font-size:19px;font-weight:900;color:#FFF;">Zero-Bias Quality Gate（不硬猜防線）</div>
+              </div>
+              <span style="font-size:13px;font-weight:800;color:var(--amber);">temp 0.05</span>
+            </div>
+            <div class="s10-conn-line"></div>
+
+            <div class="s10-node n-cyan" id="s10-node-cloud" onclick="selectS10Node('cloud')">
+              <div>
+                <div style="font-size:13px;color:var(--cyan);font-weight:800;">STAGE 03 • MULTIMODAL VISION AI</div>
+                <div style="font-size:19px;font-weight:900;color:#FFF;">Llama 4 Scout / Mistral 3.1 Fallback</div>
+              </div>
+              <span style="font-size:13px;font-weight:800;color:var(--cyan);">17B / 24B</span>
+            </div>
+            <div class="s10-conn-line"></div>
+
+            <div class="s10-node" id="s10-node-db" onclick="selectS10Node('db')">
+              <div>
+                <div style="font-size:13px;color:var(--emerald);font-weight:800;">STAGE 04 • DETERMINISTIC GUARD &amp; D1</div>
+                <div style="font-size:19px;font-weight:900;color:#FFF;">TS 守門員 ＋ D1 病歷與特徵護照</div>
+              </div>
+              <span style="font-size:13px;font-weight:800;color:var(--emerald);">12 Tables</span>
+            </div>
+          </div>
+
+          <div id="s10-node-detail" style="background:rgba(2,8,11,.92);border:1px solid rgba(77,235,169,.32);border-radius:15px;padding:14px 16px;">
+            <div id="s10-nd-title" style="font-size:17px;font-weight:900;color:var(--emerald);">STAGE 01｜瀏覽器本地端前處理與無尺度幾何</div>
+            <div id="s10-nd-body" style="font-size:15.5px;color:#CBD5E1;line-height:1.5;margin-top:4px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </div>
 </div>
 
@@ -1556,7 +1923,7 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
 
 <script>
 const LANDMARKS = [{"id": 1, "reg": "ear", "x": 0.23, "y": 0.3, "px": 0.208, "py": 0.3144}, {"id": 2, "reg": "ear", "x": 0.18, "y": 0.2, "px": 0.136, "py": 0.2336}, {"id": 3, "reg": "ear", "x": 0.17, "y": 0.1, "px": 0.1095, "py": 0.1576}, {"id": 4, "reg": "ear", "x": 0.25, "y": 0.16, "px": 0.2225, "py": 0.1888}, {"id": 5, "reg": "ear", "x": 0.33, "y": 0.24, "px": 0.33, "py": 0.2496}, {"id": 6, "reg": "ear", "x": 0.67, "y": 0.24, "px": 0.67, "py": 0.2496}, {"id": 7, "reg": "ear", "x": 0.75, "y": 0.16, "px": 0.7775, "py": 0.1888}, {"id": 8, "reg": "ear", "x": 0.83, "y": 0.1, "px": 0.8905, "py": 0.1576}, {"id": 9, "reg": "ear", "x": 0.82, "y": 0.2, "px": 0.864, "py": 0.2336}, {"id": 10, "reg": "ear", "x": 0.77, "y": 0.3, "px": 0.792, "py": 0.3144}, {"id": 11, "reg": "eye", "x": 0.29, "y": 0.44, "px": 0.29, "py": 0.4478}, {"id": 12, "reg": "eye", "x": 0.32, "y": 0.405, "px": 0.32, "py": 0.4308}, {"id": 13, "reg": "eye", "x": 0.355, "y": 0.398, "px": 0.355, "py": 0.4238}, {"id": 14, "reg": "eye", "x": 0.39, "y": 0.412, "px": 0.39, "py": 0.4342}, {"id": 15, "reg": "eye", "x": 0.415, "y": 0.45, "px": 0.415, "py": 0.4578}, {"id": 16, "reg": "eye", "x": 0.39, "y": 0.478, "px": 0.39, "py": 0.475}, {"id": 17, "reg": "eye", "x": 0.355, "y": 0.486, "px": 0.355, "py": 0.4794}, {"id": 18, "reg": "eye", "x": 0.32, "y": 0.474, "px": 0.32, "py": 0.471}, {"id": 19, "reg": "eye", "x": 0.585, "y": 0.45, "px": 0.585, "py": 0.4578}, {"id": 20, "reg": "eye", "x": 0.61, "y": 0.412, "px": 0.61, "py": 0.4334}, {"id": 21, "reg": "eye", "x": 0.645, "y": 0.398, "px": 0.645, "py": 0.4228}, {"id": 22, "reg": "eye", "x": 0.68, "y": 0.405, "px": 0.68, "py": 0.4298}, {"id": 23, "reg": "eye", "x": 0.71, "y": 0.44, "px": 0.71, "py": 0.4478}, {"id": 24, "reg": "eye", "x": 0.68, "y": 0.474, "px": 0.68, "py": 0.4716}, {"id": 25, "reg": "eye", "x": 0.645, "y": 0.486, "px": 0.645, "py": 0.4802}, {"id": 26, "reg": "eye", "x": 0.61, "y": 0.478, "px": 0.61, "py": 0.4756}, {"id": 27, "reg": "muzzle", "x": 0.5, "y": 0.44, "px": 0.5, "py": 0.4478}, {"id": 28, "reg": "muzzle", "x": 0.5, "y": 0.51, "px": 0.5, "py": 0.523}, {"id": 29, "reg": "muzzle", "x": 0.465, "y": 0.555, "px": 0.465, "py": 0.5732}, {"id": 30, "reg": "muzzle", "x": 0.472, "y": 0.585, "px": 0.472, "py": 0.6058}, {"id": 31, "reg": "muzzle", "x": 0.5, "y": 0.595, "px": 0.5, "py": 0.6184}, {"id": 32, "reg": "muzzle", "x": 0.528, "y": 0.585, "px": 0.528, "py": 0.6058}, {"id": 33, "reg": "muzzle", "x": 0.535, "y": 0.555, "px": 0.535, "py": 0.5732}, {"id": 34, "reg": "muzzle", "x": 0.5, "y": 0.625, "px": 0.5, "py": 0.6458}, {"id": 35, "reg": "muzzle", "x": 0.43, "y": 0.655, "px": 0.4156, "py": 0.6706}, {"id": 36, "reg": "muzzle", "x": 0.5, "y": 0.648, "px": 0.5, "py": 0.6662}, {"id": 37, "reg": "muzzle", "x": 0.57, "y": 0.655, "px": 0.5844, "py": 0.6706}, {"id": 38, "reg": "muzzle", "x": 0.5, "y": 0.725, "px": 0.5, "py": 0.7354}, {"id": 39, "reg": "whiskers", "x": 0.27, "y": 0.56, "px": 0.252, "py": 0.56}, {"id": 40, "reg": "whiskers", "x": 0.35, "y": 0.615, "px": 0.3176, "py": 0.6078}, {"id": 41, "reg": "whiskers", "x": 0.39, "y": 0.66, "px": 0.3648, "py": 0.6474}, {"id": 42, "reg": "whiskers", "x": 0.445, "y": 0.635, "px": 0.4342, "py": 0.635}, {"id": 43, "reg": "whiskers", "x": 0.37, "y": 0.7, "px": 0.37, "py": 0.7}, {"id": 44, "reg": "whiskers", "x": 0.63, "y": 0.7, "px": 0.63, "py": 0.7}, {"id": 45, "reg": "whiskers", "x": 0.555, "y": 0.635, "px": 0.5658, "py": 0.635}, {"id": 46, "reg": "whiskers", "x": 0.61, "y": 0.66, "px": 0.6352, "py": 0.6474}, {"id": 47, "reg": "whiskers", "x": 0.65, "y": 0.615, "px": 0.6824, "py": 0.6078}, {"id": 48, "reg": "whiskers", "x": 0.73, "y": 0.56, "px": 0.748, "py": 0.56}];
-const NOTES = [{"t": "00:00 – 00:10", "title": "Slide 1｜封面與定位", "script": "各位評審好，我們是 PetPulse AI。犬貓不會說話，等飼主發現牠痛，往往已經太遲。我們打造一套已經在 Cloudflare 雲端實機運作的 AI 疼痛視覺初篩與健康微服務。", "cue": "站定眼神掃視評審，話音落即切第 2 頁。"}, {"t": "00:10 – 00:26", "title": "Slide 2｜市場剛需與兩大斷鏈", "script": "根據農業部 2025 調查，全國家貓已達 174.2 萬隻、首度超越家犬。我們從最高剛需的高齡腎病貓切入，解決半夜忍痛誤判與跨院紙本斷鏈兩大痛點。", "cue": "用手勢點出 174.2 萬與兩張斷鏈卡後切頁。"}, {"t": "00:26 – 00:46", "title": "Slide 3｜48 點無尺度幾何與基線", "script": "技術拒絕黑箱：依據蒙特婁大學 FGS 量表，以雙眼內角距做無尺度正規化，並對齊毛孩自己的 0 分健康基線算偏移量；APP 內按下快篩鍵直接開啟相機與拍照對位輔助線。", "cue": "展示 0/10 與模擬 6/10 疼痛緊繃的耳眼形變與位移向量。"}, {"t": "00:46 – 01:08", "title": "Slide 4｜Cloudflare 全端與 5 大 Vision AI", "script": "系統已上線 Cloudflare 邊緣雲端：Workers AI 驅動 48 點快篩、血檢 OCR、拍水碗水量偵測、拍成分表 AAFCO 安全鑑定與分流問診 5 大端點，搭配 D1 12 表與 30 組追蹤碼。", "cue": "指向實機入口 QR Code（CSTAR2026）與線上簡報 /deck/。"}, {"t": "01:08 – 01:26", "title": "Slide 5｜居家到診間閉環 ＋ 獸醫師法紅線", "script": "依據飼主實測回饋，我們升級飲水雙模式（拍水碗 AI vs 醫療 ml）、乾濕食與 AAFCO 成分表鑑定、以及一鍵 24H 急診 GPS 查找，並串連血檢覆核與 48H 免登入獸醫包，嚴守《獸醫師法》。", "cue": "強調「2.9 誤讀 29」覆核、24H 急診查找與法律紅線。"}, {"t": "01:26 – 01:40", "title": "Slide 6｜商業模式與三大護城河", "script": "邊緣訂閱規劃假設 NT$149/月（夜間急診費 1/10），變動成本約 22 元、毛利率約 79%、約 382 戶損益兩平；長期擴展醫院看板與認證到府保姆交接。", "cue": "數字清晰精煉，說完即進第 7 頁避免超時。"}, {"t": "01:40 – 01:52", "title": "Slide 7｜實測驅動迭代與願景收尾", "script": "目前雲端 AI、PWA 與桌面小工具已 LIVE，並已回收首波實測問卷、快速上線 24H 急診定位與水碗／成分表 AI 升級；下階段推進端側權重與 LINE 推播。謝謝評審！", "cue": "110 秒舉牌時從容收尾，避開 120 秒響鈴！"}];
+const NOTES = [{"t": "00:00 – 00:10", "title": "Slide 1｜封面與定位", "script": "各位評審好，我們是 PetPulse AI。犬貓不會說話，等飼主發現牠痛，往往已經太遲。我們打造一套已經在 Cloudflare 雲端實機運作的 AI 疼痛視覺初篩與健康微服務。", "cue": "站定眼神掃視評審，話音落即切第 2 頁。"}, {"t": "00:10 – 00:26", "title": "Slide 2｜市場剛需與兩大斷鏈", "script": "根據農業部 2025 調查，全國家貓已達 174.2 萬隻、首度超越家犬。我們從最高剛需的高齡腎病貓切入，解決半夜忍痛誤判與跨院紙本斷鏈兩大痛點。", "cue": "用手勢點出 174.2 萬與兩張斷鏈卡後切頁。"}, {"t": "00:26 – 00:46", "title": "Slide 3｜48 點無尺度幾何與基線", "script": "技術拒絕黑箱：依據蒙特婁大學 FGS 量表，以雙眼內角距做無尺度正規化，並對齊毛孩自己的 0 分健康基線算偏移量；APP 內按下快篩鍵直接開啟相機與拍照對位輔助線。", "cue": "展示 0/10 與模擬 6/10 疼痛緊繃的耳眼形變與位移向量。"}, {"t": "00:46 – 01:08", "title": "Slide 4｜Cloudflare 全端與 5 大 Vision AI", "script": "系統已上線 Cloudflare 邊緣雲端：Workers AI 驅動 48 點快篩、血檢 OCR、拍水碗水量偵測、拍成分表 AAFCO 安全鑑定與分流問診 5 大端點，搭配 D1 12 表與 30 組追蹤碼。", "cue": "指向實機入口 QR Code（CSTAR2026）與線上簡報 /deck/。"}, {"t": "01:08 – 01:26", "title": "Slide 5｜居家到診間閉環 ＋ 獸醫師法紅線", "script": "依據飼主實測回饋，我們升級飲水雙模式（拍水碗 AI vs 醫療 ml）、乾濕食與 AAFCO 成分表鑑定、以及一鍵 24H 急診 GPS 查找，並串連血檢覆核與 48H 免登入獸醫包，嚴守《獸醫師法》。", "cue": "強調「2.9 誤讀 29」覆核、24H 急診查找與法律紅線。"}, {"t": "01:26 – 01:40", "title": "Slide 6｜商業模式與三大護城河", "script": "邊緣訂閱規劃假設 NT$149/月（夜間急診費 1/10），變動成本約 22 元、毛利率約 79%、約 382 戶損益兩平；長期擴展醫院看板與認證到府保姆交接。", "cue": "數字清晰精煉，說完即進第 7 頁避免超時。"}, {"t": "01:40 – 01:52", "title": "Slide 7｜實測驅動迭代與願景收尾", "script": "目前雲端 AI、PWA 與桌面小工具已 LIVE，並已回收首波實測問卷、快速上線 24H 急診定位與水碗／成分表 AI 升級；下階段推進端側權重與 LINE 推播。謝謝評審！", "cue": "110 秒舉牌時從容收尾，避開 120 秒響鈴！"}, {"t": "Q&A 01", "title": "Slide 8｜Q&A：營運模式、行銷策略與獲利試算", "script": "NT$149/月 Pro + 免費紀錄入口，Cloudflare 邊緣變動成本約 22 元、毛利 79%、382 戶損益兩平；行銷以高齡腎貓醫院轉介及免登入 48H 獸醫摘要包自然裂變導流。", "cue": "依評審提問重點切換「營運策略」或「財務試算規模」按鈕。"}, {"t": "Q&A 02", "title": "Slide 9｜Q&A：品種／情緒／疼痛準確度防線", "script": "我們用三道防線提升準確度：第一、註冊強制建立個體特徵護照（記住天生與獸醫核可特徵並記錄動態正常範圍）；第二、零偏見兩級品質閘門（過暗／反光／打哈欠直接拒答不硬猜）；第三、臉部 FGS 結合飲水與血檢三軌交叉驗證。", "cue": "切換「品種／情緒／疼痛」或點「拒答演示」展示不硬猜原則。"}, {"t": "Q&A 03", "title": "Slide 10｜Q&A：AI 疼痛分析模型與端雲分工", "script": "目前實機採端雲協同：瀏覽器端負責影像壓縮、對位引導與 0ms 48 點無尺度幾何重算（並預置 WebGPU/WASM + IndexedDB ONNX 框架）；雲端由 Workers AI Llama 4 Scout 執行無偏見品質閘門與視覺評估，並以 Mistral Small 3.1 自動備援。", "cue": "可切換「目前雲端實機」與「下階段端側 ONNX 混合架構」。"}];
 const REG_COLORS = { ear: '#4DEBA9', eye: '#22D3EE', muzzle: '#FBBF24', whiskers: '#F472B6' };
 const REG_NAMES = { ear: '耳部', eye: '眼眶', muzzle: '口鼻', whiskers: '鬍鬚' };
 const QR_IMG = "data:image/png;base64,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AABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCBrgPzY5lWt7etdt625bf88m69v8706+Rvf/Dy5jTcAABAkAAAgSAAAQJAAAIAgAQAAQQIAAIIEAAAECQAACBIAABAkAAAgSAAAQJAAAIAgY0A8xdTghxGTc1PnfWLyO5qy+Tex3W2/vSneAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAgowB/ckwxLmpQZIbR0xObD6H7eM0mwelbvtNnF7b5mfxbaND3gAAQJAAAIAgAQAAQQIAAIIEAAAECQAACBIAABAkAAAgSAAAQJAAAIAgAQAAQQIAAIKuHAPaPJBxI+e93+ZxmsmxlM3DPptHY06cPhemnicn533bd+QNAAAECQAACBIAABAkAAAgSAAAQJAAAIAgAQAAQQIAAIIEAAAECQAACBIAABAkAAAg6OXj/e3z2RcBAMzyBgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABA0H8AnDUBUahNMvgAAAAASUVORK5CYII=";
@@ -1688,12 +2055,19 @@ fitStage();
   rafId = requestAnimationFrame(step);
 })();
 
-// Dots & Top Progress Bar
+// Dots & Top Progress Bar (Slides 1-7 + Q&A 8-10)
 const dotsWrap = document.getElementById('dots');
 slides.forEach((_, i) => {
+  if (i === 7) {
+    const sep = document.createElement('span');
+    sep.className = 'dock-sep';
+    sep.textContent = 'Q&A';
+    dotsWrap.appendChild(sep);
+  }
   const b = document.createElement('button');
-  b.className = 'nav-dot' + (i === 0 ? ' active' : '');
+  b.className = 'nav-dot' + (i >= 7 ? ' qa-dot' : '') + (i === 0 ? ' active' : '');
   b.textContent = i + 1;
+  b.title = i >= 7 ? `Q&A 附錄 ${i - 6}` : `Slide ${i + 1}`;
   b.onclick = () => goSlide(i);
   dotsWrap.appendChild(b);
 });
@@ -1729,7 +2103,7 @@ function goSlide(idx, opts = {}) {
   nextEl.classList.add('active');
 
   cur = idx;
-  Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === cur));
+  dotsWrap.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === cur));
   updateProgress();
   updateNotes();
   if (cur === 1) animateCounter();
@@ -2356,6 +2730,233 @@ function generateQrSvg(text, sizePx = 264) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges" role="img" aria-label="手機遙控配對 QR Code"><rect width="${vb}" height="${vb}" fill="#FFFFFF"/><path d="${d}" fill="#041317"/></svg>`;
 }
 
+// ==================== SLIDES 8-10 Q&A INTERACTIVE CONTROLLERS ====================
+const S8_TABS = {
+  b2c: {
+    kicker: 'PILLAR 01｜FREEMIUM + PRO SUBSCRIPTION',
+    color: 'var(--emerald)',
+    title: '雙軌訂閱：免費日常留存 × Pro NT$ 149 / 月',
+    bullets: [
+      ['門檻親民＋問卷驗證', '免費版涵蓋日常飲水/便況與基本紀錄；PetPulse Pro 採 NT$ 149 / 月（僅夜間急診費 1/10），首波封測問卷已回收 NT$99 划算與 NT$149 訂閱意願驗證。'],
+      ['無伺服器低固定成本', '全面部署於 Cloudflare Workers + D1 + Workers AI，無需租用常駐 GPU 虛擬機，推估固定月營運基建 ~NT$ 48.5k、單戶變動成本僅 NT$ 22 / 月。'],
+      ['健康單位經濟模型', '扣除推論與金流預留後推估邊際毛利率 ~79%，與 Slide 6 模型一致，僅需 382 戶付費訂閱即可達成損益兩平。'],
+    ],
+  },
+  gtm: {
+    kicker: 'PILLAR 02｜ZERO-AD ORGANIC & CLINICAL FUNNEL',
+    color: 'var(--cyan)',
+    title: '零高額廣告燒錢：醫院轉介 × 48H 摘要包病毒式裂變',
+    bullets: [
+      ['高齡腎病貓剛需切入', '鎖定高黏著高齡 CKD 腎貓社團與動物醫院衛教轉介，避免高 CAC 通用廣告燒錢，精準觸及每日剛需飼主。'],
+      ['48H 獸醫摘要包裂變漏斗', '免安裝免登入 /packet/:token 連結讓每次就醫成為自然曝光：獸醫師診間直接閱覽 48 點圖譜與雙軌趨勢，帶動跨院口碑推薦。'],
+      ['20–30 組受邀實測飛輪', '以追蹤邀請碼 PP-01~PP-30 與評審碼 PETPULSE2026 / CSTAR2026 招募實測，問卷回饋直接落地 24H 急診 GPS、水碗拍照與 AAFCO 成分鑑定。'],
+    ],
+  },
+  b2b: {
+    kicker: 'PILLAR 03｜B2B HOSPITAL & CARE ECOSYSTEM',
+    color: 'var(--amber)',
+    title: 'Phase 2 生態擴張：醫院預審 CRM ＋ 認證到府保姆交接',
+    bullets: [
+      ['合作動物醫院預審看板', '授權動物醫院使用診前預審 CRM 看板，自動匯整飼主 48 小時飲水輸液與人工覆核血檢趨勢，將有限診間時間還給診療溝通。'],
+      ['醫療到府保姆交接微服務', '高齡犬貓需定時餵藥、皮下輸液與疼痛監測，透過認證保姆交接單與系統留痕抽成，切入高信任照護服務平台。'],
+      ['拉高 ARPU 與生命週期價值', '由單一飼主 B2C 月費延伸至診所訂閱與照護交接服務分潤，建立跨家庭與診間的長期資料護城河。'],
+    ],
+  },
+};
+
+const S8_SCALES = [
+  { n: 382, rev: 'NT$ 56,918', cost: 'NT$ 56,918', net: 'NT$ 0 (兩平)', margin: '0.0% / ~79%', netColor: 'var(--amber)', hx: 52 },
+  { n: 1500, rev: 'NT$ 223,500', cost: 'NT$ 81,514', net: '+NT$ 141,986', margin: '63.5% / ~79%', netColor: 'var(--emerald)', hx: 240 },
+  { n: 5000, rev: 'NT$ 745,000', cost: 'NT$ 158,514', net: '+NT$ 586,486', margin: '78.7% / ~79%', netColor: 'var(--cyan)', hx: 428 },
+];
+
+function setS8Tab(tab) {
+  if (!isAutoTrigger) bumpManualCooldown();
+  const data = S8_TABS[tab] || S8_TABS.b2c;
+  ['b2c', 'gtm', 'b2b'].forEach(k => document.getElementById('s8-tab-' + k)?.classList.toggle('active', k === tab));
+  const kicker = document.getElementById('s8-tab-kicker');
+  const title = document.getElementById('s8-tab-title');
+  const list = document.getElementById('s8-tab-bullets');
+  const card = document.getElementById('s8-detail-card');
+  if (kicker) { kicker.textContent = data.kicker; kicker.style.color = data.color; }
+  if (title) title.textContent = data.title;
+  if (card) card.style.borderColor = data.color;
+  if (list) {
+    list.innerHTML = data.bullets.map(([h, body]) => `
+      <div class="s8-bullet-card">
+        <div style="font-size:18px;font-weight:900;color:${data.color};">${h}</div>
+        <div style="font-size:16.5px;color:#E2E8F0;line-height:1.48;">${body}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function setS8Scale(idx) {
+  if (!isAutoTrigger) bumpManualCooldown();
+  const i = Math.max(0, Math.min(2, Number(idx) || 0));
+  [0, 1, 2].forEach(k => document.getElementById('s8-scale-' + k)?.classList.toggle('active', k === i));
+  const s = S8_SCALES[i];
+  document.getElementById('s8-k-rev').textContent = s.rev;
+  document.getElementById('s8-k-cost').textContent = s.cost;
+  const netEl = document.getElementById('s8-k-net');
+  netEl.textContent = s.net;
+  netEl.style.color = s.netColor;
+  document.getElementById('s8-k-margin').textContent = s.margin;
+  const hi = document.getElementById('s8-bar-hi');
+  if (hi) hi.setAttribute('x', String(s.hx));
+}
+
+const S9_SIMS = {
+  passport: {
+    vClass: 's9-verdict',
+    title: 'PASS｜命中特徵護照 (matched_known_traits)，排除天生特徵',
+    titleColor: 'var(--emerald)',
+    badge: 'FGS 0 / 10 (已排除)',
+    badgeStyle: 'background:rgba(77,235,169,.2);color:var(--emerald);',
+    desc: '比對吉吉「個體特徵護照」，確認天生鬍鬚略下垂與左耳微折屬於已知正常基準，自動從疼痛分數扣除，不誤報異常。',
+    tag: 'POST /api/ai/fgs-analyze • FEATURE PASSPORT MATCHED',
+    lines: [
+      ['"pet": ', '"吉吉 (英短混血)",', ''],
+      ['"qualityGate": ', '{ "level": "pass", "reasons": [] },', ''],
+      ['"matched_known_traits": ', '[{ "label": "天生鬍鬚下垂＋左耳微折",', ''],
+      ['   "status": "congenital", ', '"excludeFromPainScore": true }],', ''],
+      ['"deltaVsBaseline": ', '"+1.8%", "fgs_total_score": 0', '  # 不誤判為疼痛']
+    ]
+  },
+  reject: {
+    vClass: 's9-verdict v-reject',
+    title: 'HARD REJECT｜零偏見品質閘門退件，絕不硬猜分數',
+    titleColor: 'var(--rose)',
+    badge: 'scores: null',
+    badgeStyle: 'background:rgba(251,113,133,.22);color:#FDA4AF;',
+    desc: 'runVisionQualityGate() 偵測極暗背光與打哈欠張口，後端 TypeScript 守門員強制清空分數並回傳重拍引導，杜絕 AI 幻覺硬猜。',
+    tag: 'runVisionQualityGate() • DETERMINISTIC GUARD TRIGGERED',
+    lines: [
+      ['"qualityGate": ', '{ "level": "hard_reject",', ''],
+      ['   "reasons": ', '["low_light_or_backlit", "yawning_or_grooming"],', ''],
+      ['   "retake_guidance": ', '"偵測背光過暗且張口打哈欠，請於自然光正面重拍" },', ''],
+      ['"scores": ', 'null,', '  # TypeScript 強制拒答守門員清空分數'],
+      ['"action": ', '"REQUIRE_RETAKE"', '  # 不寫入誤導性疼痛紀錄']
+    ]
+  },
+  caution: {
+    vClass: 's9-verdict v-caution',
+    title: 'SOFT CAUTION｜輕微遮擋／側偏，標記低信心並啟動三軌比對',
+    titleColor: 'var(--amber)',
+    badge: '低信心提醒',
+    badgeStyle: 'background:rgba(251,191,36,.22);color:var(--amber);',
+    desc: '面對長毛輕微遮耳或慢性沉鬱疑慮，先標記 soft_caution 並結合日飲水、食慾與血檢趨勢交叉評估，建議搭配 HITL 48 點微調。',
+    tag: 'POST /api/ai/fgs-analyze • SOFT CAUTION + 3-TRACK CHECK',
+    lines: [
+      ['"qualityGate": ', '{ "level": "soft_caution",', ''],
+      ['   "reasons": ', '["minor_occlusion", "slight_angle"] },', ''],
+      ['"confidence": ', '"low", "fgs_total_score": 3,', ''],
+      ['"cross_track": ', '{ "water_ml": 145, "crea_latest": "2.9 mg/dL" },', ''],
+      ['"suggestion": ', '"建議撥開額前長毛微調 48 點，並對照飲水與血檢趨勢"', '']
+    ]
+  }
+};
+
+function setS9Factor(factor) {
+  if (!isAutoTrigger) bumpManualCooldown();
+  ['breed', 'emotion', 'pain'].forEach(k => document.getElementById('s9-factor-' + k)?.classList.toggle('active', k === factor));
+  const mapSim = { breed: 'passport', emotion: 'reject', pain: 'caution' };
+  if (mapSim[factor]) setS9Sim(mapSim[factor], true);
+}
+
+function setS9Sim(sim, skipFactorSync) {
+  if (!isAutoTrigger && !skipFactorSync) bumpManualCooldown();
+  ['passport', 'reject', 'caution'].forEach(k => document.getElementById('s9-sim-' + k)?.classList.toggle('active', k === sim));
+  if (!skipFactorSync) {
+    const mapFactor = { passport: 'breed', reject: 'emotion', caution: 'pain' };
+    ['breed', 'emotion', 'pain'].forEach(k => document.getElementById('s9-factor-' + k)?.classList.toggle('active', k === mapFactor[sim]));
+  }
+  const d = S9_SIMS[sim] || S9_SIMS.passport;
+  const banner = document.getElementById('s9-verdict-banner');
+  if (banner) banner.className = d.vClass;
+  const t = document.getElementById('s9-v-title');
+  if (t) { t.textContent = d.title; t.style.color = d.titleColor; }
+  const b = document.getElementById('s9-v-badge');
+  if (b) { b.textContent = d.badge; b.setAttribute('style', 'padding:4px 11px;border-radius:999px;font-size:13px;font-weight:900;' + d.badgeStyle); }
+  const desc = document.getElementById('s9-v-desc');
+  if (desc) desc.textContent = d.desc;
+  const tag = document.getElementById('s9-term-tag');
+  if (tag) tag.textContent = d.tag;
+  const pre = document.getElementById('s9-json');
+  if (pre) {
+    pre.innerHTML = d.lines.map(([k, v, c]) =>
+      `<span class="syn-m">${k}</span><span class="syn-p">${v}</span><span class="syn-c">${c}</span>`
+    ).join('\n');
+  }
+}
+
+let s10CurrentMode = 'live';
+let s10CurrentNode = 'local';
+const S10_NODES = {
+  local: {
+    title: 'STAGE 01｜瀏覽器本地端前處理與 0ms 幾何重算',
+    color: 'var(--emerald)',
+    live: '負責 EXIF 自動校正、Canvas <= 900px 壓縮、雙眼耳尖拍照輔助線，以及 fgsGeometryCalculator.ts 拖曳 48 點 0ms 即時重算（完全不消耗雲端算力）。',
+    next: '在現有壓縮與 0ms 幾何重算基礎上，啟用已預置之 onnxruntime-web (WebGPU/WASM-SIMD) + IndexedDB 快取引擎，於裝置端先行跑 3.2MB 偵測與 6.5MB 48 點定位。'
+  },
+  gate: {
+    title: 'STAGE 02｜Zero-Bias Quality Gate（零偏見拍攝閘門）',
+    color: 'var(--amber)',
+    live: 'Cloudflare Workers 以 temperature=0.05 呼叫 runVisionQualityGate()，客觀描述場景；遇無正臉、失焦、極暗、反光或打哈欠直接標記 hard_reject。',
+    next: '本地端輕量濾鏡先行篩掉嚴重模糊與極暗影格，大幅減少無效圖片上傳；Cloudflare 邊緣閘門仍作為雲端最終多模態把關防線。'
+  },
+  cloud: {
+    title: 'STAGE 03｜Workers AI 多模態主模型與自動備援路由',
+    color: 'var(--cyan)',
+    live: '主推論模型 @cf/meta/llama-4-scout-17b-16e-instruct 執行護照萃取與 FGS 初篩；異常時自動降級 @cf/mistralai/mistral-small-3.1-24b-instruct，並預留 GEMINI_API_KEY (gemini-2.5-flash) 槽位。',
+    next: '常規日常複查由端側 ONNX 毫秒完成，僅於疑難長毛遮擋、首次特徵護照建檔、血檢 OCR 與 AI 問診時觸發雲端 Llama 4 Scout 深度推理，壓低算力成本。'
+  },
+  db: {
+    title: 'STAGE 04｜TypeScript 確定性守門員 ＋ D1 關聯式持久化',
+    color: 'var(--emerald)',
+    live: '後端 TypeScript 強制檢核：若為 hard_reject 立即清空 scores: null；通過資料寫入 Cloudflare D1 12 張資料表（含個體特徵護照與 48H 獸醫摘要包）。',
+    next: '維持同一套 TypeScript 守門員與 D1 關聯架構，同步彙整端側幾何分數、HITL 修正座標與血檢趨勢，確保端雲切換完全無縫。'
+  }
+};
+
+function setS10Mode(mode) {
+  if (!isAutoTrigger) bumpManualCooldown();
+  s10CurrentMode = mode === 'next' ? 'next' : 'live';
+  document.getElementById('s10-btn-live')?.classList.toggle('active', s10CurrentMode === 'live');
+  document.getElementById('s10-btn-next')?.classList.toggle('active', s10CurrentMode === 'next');
+  const banner = document.getElementById('s10-mode-banner');
+  const txt = document.getElementById('s10-mode-txt');
+  const pill = document.getElementById('s10-mode-pill');
+  const nLocalTag = document.getElementById('s10-n-local-tag');
+  if (s10CurrentMode === 'next') {
+    if (banner) { banner.style.background = 'rgba(34,211,238,.12)'; banner.style.borderColor = 'rgba(34,211,238,.45)'; }
+    if (txt) txt.innerHTML = '<strong style="color:var(--cyan);">下階段端雲混合架構 (NEXT)：</strong>已預置之 <code style="color:var(--cyan)">onnxruntime-web</code> + IndexedDB 框架掛載 <code style="color:var(--cyan)">yolov8n_int8</code> (3.2MB) 與 <code style="color:var(--cyan)">catflw_48pts</code> (6.5MB)，日常端側推論＋雲端深度複核。';
+    if (pill) { pill.textContent = 'HYBRID EDGE + CLOUD'; pill.style.background = 'rgba(34,211,238,.22)'; pill.style.color = 'var(--cyan)'; }
+    if (nLocalTag) nLocalTag.textContent = 'ONNX WebGPU';
+  } else {
+    if (banner) { banner.style.background = 'rgba(77,235,169,.11)'; banner.style.borderColor = 'rgba(77,235,169,.38)'; }
+    if (txt) txt.innerHTML = '<strong style="color:var(--emerald);">目前實機模式 (LIVE)：</strong>瀏覽器負責影像壓縮、輔助線對位與 0ms 幾何重算；Cloudflare Workers AI (Llama 4 Scout + Mistral 3.1 備援) 執行零偏見品質閘門與多模態評估。';
+    if (pill) { pill.textContent = 'PRODUCTION LIVE'; pill.style.background = 'rgba(77,235,169,.22)'; pill.style.color = 'var(--emerald)'; }
+    if (nLocalTag) nLocalTag.textContent = 'LIVE 0ms';
+  }
+  selectS10Node(s10CurrentNode, true);
+}
+
+function selectS10Node(node, skipCooldown) {
+  if (!isAutoTrigger && !skipCooldown) bumpManualCooldown();
+  s10CurrentNode = S10_NODES[node] ? node : 'local';
+  ['local', 'gate', 'cloud', 'db'].forEach(k => document.getElementById('s10-node-' + k)?.classList.toggle('active', k === s10CurrentNode));
+  const d = S10_NODES[s10CurrentNode];
+  const t = document.getElementById('s10-nd-title');
+  const b = document.getElementById('s10-nd-body');
+  const box = document.getElementById('s10-node-detail');
+  if (t) { t.textContent = d.title; t.style.color = d.color; }
+  if (b) b.textContent = s10CurrentMode === 'next' ? d.next : d.live;
+  if (box) box.style.borderColor = d.color;
+}
+
+runAuto(() => { setS8Tab('b2c'); setS8Scale(0); setS9Factor('breed'); setS10Mode('live'); });
+
 // Modals (QR Zoom, Remote Pairing, Screenshot Zoom, 48H Vet Packet)
 function openModal(html, kind = 'generic') {
   activeModalKind = kind;
@@ -2584,6 +3185,20 @@ function applyRemoteState(data) {
       else openQrModal();
     } else if (act === 'close_modal') {
       closeModal();
+    } else if (act === 's8_tab') {
+      if (typeof p.tab === 'string') runRemoteAction(() => setS8Tab(p.tab));
+      if (typeof p.scale === 'number') runRemoteAction(() => setS8Scale(p.scale));
+    } else if (act === 's9_case') {
+      runRemoteAction(() => {
+        if (typeof p.factor === 'string') setS9Factor(p.factor);
+        if (typeof p.sim === 'string') setS9Sim(p.sim, !!p.factor);
+      });
+    } else if (act === 's10_mode') {
+      runRemoteAction(() => {
+        if (typeof p.split === 'string') setS10Mode(p.split);
+        else if (typeof p.mode === 'string') setS10Mode(p.mode);
+        if (typeof p.node === 'string') selectS10Node(p.node);
+      });
     }
   } finally {
     applyingRemote = false;
@@ -2766,6 +3381,22 @@ const SLIDE_LOOPS = {
     () => { clearSpotlights(); litEl('s7-node-2'); return 2000; },
     () => { clearSpotlights(); focusEl('s7-qr-btn'); return 2200; },
   ],
+  7: [
+    () => { clearSpotlights(); runAuto(() => { setS8Tab('b2c'); setS8Scale(0); }); return 2600; },
+    () => { clearSpotlights(); runAuto(() => { setS8Tab('gtm'); setS8Scale(1); }); return 2600; },
+    () => { clearSpotlights(); runAuto(() => { setS8Tab('b2b'); setS8Scale(2); }); return 2600; },
+  ],
+  8: [
+    () => { clearSpotlights(); runAuto(() => setS9Factor('breed')); return 2600; },
+    () => { clearSpotlights(); runAuto(() => setS9Factor('emotion')); return 2600; },
+    () => { clearSpotlights(); runAuto(() => setS9Factor('pain')); return 2600; },
+  ],
+  9: [
+    () => { clearSpotlights(); runAuto(() => { setS10Mode('live'); selectS10Node('local'); }); return 2400; },
+    () => { clearSpotlights(); runAuto(() => selectS10Node('gate')); return 2400; },
+    () => { clearSpotlights(); runAuto(() => selectS10Node('cloud')); return 2400; },
+    () => { clearSpotlights(); runAuto(() => { setS10Mode('next'); selectS10Node('local'); }); return 2600; },
+  ],
 };
 
 function tickSlideLoop() {
@@ -2817,7 +3448,7 @@ window.addEventListener('focus', immediateSync);
     const idx = Math.max(0, Math.min(slides.length - 1, parseInt(slideParam, 10) || 0));
     slides.forEach((s, i) => s.classList.toggle('active', i === idx));
     cur = idx;
-    Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === cur));
+    dotsWrap.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === cur));
     updateProgress();
     updateNotes();
   }
@@ -2830,7 +3461,8 @@ window.addEventListener('keydown', e => {
   if (document.getElementById('modal').classList.contains('open') && e.key === 'Escape') { closeModal(); return; }
   if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); nextSlide(); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prevSlide(); }
-  else if (e.key >= '1' && e.key <= '7') goSlide(parseInt(e.key, 10) - 1);
+  else if (e.key >= '1' && e.key <= '9') goSlide(parseInt(e.key, 10) - 1);
+  else if (e.key === '0') goSlide(9);
   else if (e.key.toLowerCase() === 'a') toggleAutoLoop();
   else if (e.key.toLowerCase() === 'n') toggleNotes();
   else if (e.key.toLowerCase() === 'r') replayAnim();
