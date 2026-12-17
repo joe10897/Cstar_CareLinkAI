@@ -1083,6 +1083,74 @@ function rowsToCsv(headers: string[], rows: Record<string, unknown>[]): string {
   return '\uFEFF' + lines.join('\r\n'); // UTF-8 BOM for Windows Excel
 }
 
+const DECK_ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const DECK_ROOM_CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const DECK_REMOTE_PRESENCE_TTL_MS = 12_000;
+
+interface DeckRemoteSessionRow {
+  room_code: string;
+  slide_index: number;
+  total_slides: number;
+  action_type: string;
+  action_payload_json: string;
+  seq: number;
+  host_last_seen: string;
+  remote_last_seen: string | null;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function generateDeckRoomCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  let code = '';
+  for (let i = 0; i < 6; i += 1) {
+    code += DECK_ROOM_CODE_ALPHABET[bytes[i] & 31];
+  }
+  return code;
+}
+
+function isDeckPeerConnected(lastSeenIso: string | null | undefined, nowMs: number): boolean {
+  if (!lastSeenIso) return false;
+  const parsed = Date.parse(lastSeenIso);
+  if (!Number.isFinite(parsed)) return false;
+  return nowMs - parsed < DECK_REMOTE_PRESENCE_TTL_MS;
+}
+
+function serializeDeckRemoteSession(row: DeckRemoteSessionRow, serverTime: string) {
+  const nowMs = Date.parse(serverTime);
+  const parsedPayload = safeJsonParse<Record<string, unknown>>(row.action_payload_json, {});
+  const actionPayload =
+    parsedPayload && typeof parsedPayload === 'object' && !Array.isArray(parsedPayload)
+      ? parsedPayload
+      : {};
+  return {
+    ok: true,
+    roomCode: row.room_code,
+    slideIndex: row.slide_index,
+    totalSlides: row.total_slides,
+    actionType: row.action_type || '',
+    actionPayload,
+    seq: row.seq,
+    updatedBy: row.updated_by,
+    hostConnected: isDeckPeerConnected(row.host_last_seen, nowMs),
+    remoteConnected: isDeckPeerConnected(row.remote_last_seen, nowMs),
+    hostLastSeen: row.host_last_seen,
+    remoteLastSeen: row.remote_last_seen || null,
+    updatedAt: row.updated_at,
+    serverTime,
+  };
+}
+
+async function findDeckRemoteSession(env: Env, rawCode: string): Promise<DeckRemoteSessionRow | null> {
+  const roomCode = rawCode.trim().toUpperCase();
+  if (!DECK_ROOM_CODE_RE.test(roomCode)) return null;
+  const row = await env.DB.prepare(`SELECT * FROM deck_remote_sessions WHERE room_code = ? LIMIT 1`)
+    .bind(roomCode)
+    .first<DeckRemoteSessionRow>();
+  return row || null;
+}
+
 // ============================================================
 // Main Worker Entrypoint
 // ============================================================
@@ -1216,6 +1284,181 @@ export default {
             is_confirmed_by_owner: Boolean(b.is_confirmed_by_owner),
           })),
         });
+      }
+
+      // ----------------------------------------------------------
+      // 2b. Public Deck Remote Sync (Host <-> Mobile Teleprompter)
+      // ----------------------------------------------------------
+      if (request.method === 'POST' && path === '/api/deck-remote/sessions') {
+        const body = (await request.json().catch(() => ({}))) as {
+          roomCode?: string;
+          totalSlides?: number;
+        };
+        const now = new Date().toISOString();
+        const requestedCode = typeof body.roomCode === 'string' ? body.roomCode.trim().toUpperCase() : '';
+        const hasTotalSlides = typeof body.totalSlides === 'number' && Number.isFinite(body.totalSlides);
+
+        if (DECK_ROOM_CODE_RE.test(requestedCode)) {
+          const existing = await env.DB.prepare(
+            `SELECT * FROM deck_remote_sessions WHERE room_code = ? LIMIT 1`
+          )
+            .bind(requestedCode)
+            .first<DeckRemoteSessionRow>();
+
+          if (existing) {
+            const nextTotalSlides = hasTotalSlides
+              ? clampInt(body.totalSlides, 1, 50, existing.total_slides)
+              : existing.total_slides;
+            const nextSlideIndex = clampInt(
+              existing.slide_index,
+              0,
+              Math.max(0, nextTotalSlides - 1),
+              0
+            );
+            await env.DB.prepare(
+              `UPDATE deck_remote_sessions
+               SET host_last_seen = ?, total_slides = ?, slide_index = ?
+               WHERE room_code = ?`
+            )
+              .bind(now, nextTotalSlides, nextSlideIndex, existing.room_code)
+              .run();
+            existing.host_last_seen = now;
+            existing.total_slides = nextTotalSlides;
+            existing.slide_index = nextSlideIndex;
+            return jsonResponse(request, serializeDeckRemoteSession(existing, now));
+          }
+        }
+
+        const totalSlides = hasTotalSlides ? clampInt(body.totalSlides, 1, 50, 7) : 7;
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const roomCode = generateDeckRoomCode();
+          try {
+            await env.DB.prepare(
+              `INSERT INTO deck_remote_sessions (
+                room_code, slide_index, total_slides, action_type, action_payload_json,
+                seq, host_last_seen, remote_last_seen, updated_by, created_at, updated_at
+              ) VALUES (?, 0, ?, '', '{}', 1, ?, NULL, 'host', ?, ?)`
+            )
+              .bind(roomCode, totalSlides, now, now, now)
+              .run();
+
+            const createdRow: DeckRemoteSessionRow = {
+              room_code: roomCode,
+              slide_index: 0,
+              total_slides: totalSlides,
+              action_type: '',
+              action_payload_json: '{}',
+              seq: 1,
+              host_last_seen: now,
+              remote_last_seen: null,
+              updated_by: 'host',
+              created_at: now,
+              updated_at: now,
+            };
+            return jsonResponse(request, serializeDeckRemoteSession(createdRow, now));
+          } catch (err) {
+            if (attempt === 4) {
+              throw err;
+            }
+          }
+        }
+        return jsonResponse(request, { error: '無法建立遙控配對房間，請重試' }, 500);
+      }
+
+      const deckRoomMatch = /^\/api\/deck-remote\/([^/]+)$/.exec(path);
+      if (request.method === 'GET' && deckRoomMatch) {
+        const row = await findDeckRemoteSession(env, deckRoomMatch[1]);
+        if (!row) {
+          return jsonResponse(request, { error: '找不到對應的遙控配對房間，請重新掃描簡報 QR Code' }, 404);
+        }
+
+        const now = new Date().toISOString();
+        const roleParam = url.searchParams.get('role');
+        if (roleParam === 'host' || roleParam === 'remote') {
+          const seenCol = roleParam === 'host' ? 'host_last_seen' : 'remote_last_seen';
+          await env.DB.prepare(`UPDATE deck_remote_sessions SET ${seenCol} = ? WHERE room_code = ?`)
+            .bind(now, row.room_code)
+            .run();
+          row[seenCol] = now;
+        }
+
+        return jsonResponse(request, serializeDeckRemoteSession(row, now));
+      }
+
+      const deckCommandMatch = /^\/api\/deck-remote\/([^/]+)\/command$/.exec(path);
+      if (request.method === 'POST' && deckCommandMatch) {
+        const row = await findDeckRemoteSession(env, deckCommandMatch[1]);
+        if (!row) {
+          return jsonResponse(request, { error: '找不到對應的遙控配對房間，請重新掃描簡報 QR Code' }, 404);
+        }
+
+        const body = (await request.json().catch(() => ({}))) as {
+          role?: 'host' | 'remote';
+          slideIndex?: number;
+          delta?: number;
+          actionType?: string;
+          actionPayload?: Record<string, unknown>;
+        };
+
+        const role: 'host' | 'remote' = body.role === 'host' ? 'host' : 'remote';
+        const seenCol = role === 'host' ? 'host_last_seen' : 'remote_last_seen';
+        const maxSlideIndex = Math.max(0, row.total_slides - 1);
+        const nextActionType =
+          typeof body.actionType === 'string' && body.actionType.trim()
+            ? body.actionType.trim().slice(0, 64)
+            : '';
+        const nextActionPayloadObj =
+          nextActionType &&
+          body.actionPayload &&
+          typeof body.actionPayload === 'object' &&
+          !Array.isArray(body.actionPayload)
+            ? body.actionPayload
+            : {};
+        const rawPayloadJson = JSON.stringify(nextActionPayloadObj);
+        const nextActionPayloadJson = rawPayloadJson.length <= 4096 ? rawPayloadJson : '{}';
+
+        let slideSetClause = 'slide_index = slide_index';
+        const updateParams: unknown[] = [];
+
+        if (typeof body.slideIndex === 'number' && Number.isFinite(body.slideIndex)) {
+          slideSetClause = 'slide_index = ?';
+          updateParams.push(clampInt(body.slideIndex, 0, maxSlideIndex, row.slide_index));
+        } else if (typeof body.delta === 'number' && Number.isFinite(body.delta)) {
+          slideSetClause = 'slide_index = MIN(MAX(0, total_slides - 1), MAX(0, slide_index + ?))';
+          updateParams.push(Math.round(body.delta));
+        } else if (
+          nextActionType === 'goto' &&
+          typeof nextActionPayloadObj.slideIndex === 'number' &&
+          Number.isFinite(nextActionPayloadObj.slideIndex)
+        ) {
+          slideSetClause = 'slide_index = ?';
+          updateParams.push(clampInt(nextActionPayloadObj.slideIndex, 0, maxSlideIndex, row.slide_index));
+        }
+
+        const now = new Date().toISOString();
+        updateParams.push(nextActionType, nextActionPayloadJson, now, role, now, row.room_code);
+
+        const [, selectRes] = await env.DB.batch<DeckRemoteSessionRow>([
+          env.DB.prepare(
+            `UPDATE deck_remote_sessions
+             SET ${slideSetClause},
+                 action_type = ?,
+                 action_payload_json = ?,
+                 seq = seq + 1,
+                 ${seenCol} = ?,
+                 updated_by = ?,
+                 updated_at = ?
+             WHERE room_code = ?`
+          ).bind(...updateParams),
+          env.DB.prepare(`SELECT * FROM deck_remote_sessions WHERE room_code = ? LIMIT 1`).bind(row.room_code),
+        ]);
+
+        const updatedRow = selectRes.results?.[0];
+        if (!updatedRow) {
+          return jsonResponse(request, { error: '遙控狀態同步失敗，請重試' }, 500);
+        }
+
+        return jsonResponse(request, serializeDeckRemoteSession(updatedRow, now));
       }
 
       // ----------------------------------------------------------

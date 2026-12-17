@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050D10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>PetPulse AI｜手機簡報遙控與即時講稿</title>
+<style>
+:root {
+  --bg: #050D10;
+  --bg2: #08181E;
+  --card: rgba(8, 22, 29, 0.88);
+  --card-solid: #091B22;
+  --border: rgba(77, 235, 169, 0.22);
+  --border-soft: rgba(148, 163, 184, 0.18);
+  --emerald: #4DEBA9;
+  --emerald-dim: rgba(77, 235, 169, 0.14);
+  --cyan: #22D3EE;
+  --cyan-dim: rgba(34, 211, 238, 0.14);
+  --amber: #FBBF24;
+  --amber-dim: rgba(251, 191, 36, 0.12);
+  --rose: #FB7185;
+  --rose-dim: rgba(251, 113, 133, 0.14);
+  --text: #F8FAFC;
+  --text-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --font: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 82% 8%, #0B272E 0%, #050D10 56%, #020608 100%);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+input {
+  font-family: inherit;
+}
+
+.app-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  height: 100dvh;
+  margin: 0 auto;
+  padding:
+    calc(8px + env(safe-area-inset-top))
+    12px
+    calc(10px + env(safe-area-inset-bottom))
+    12px;
+  gap: 8px;
+}
+
+/* Subtle ambient glow */
+.bg-glow {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 999px;
+  filter: blur(80px);
+  z-index: 0;
+}
+.bg-glow-1 {
+  width: 280px;
+  height: 280px;
+  top: -110px;
+  right: -70px;
+  background: rgba(77, 235, 169, 0.12);
+}
+.bg-glow-2 {
+  width: 240px;
+  height: 240px;
+  bottom: -90px;
+  left: -80px;
+  background: rgba(34, 211, 238, 0.10);
+}
+
+.app-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* TOP BAR */
+.topbar {
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  backdrop-filter: blur(12px);
+}
+
+.topbar-row-1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.brand-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(77, 235, 169, 0.22), rgba(34, 211, 238, 0.18));
+  border: 1px solid rgba(77, 235, 169, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.brand-sub {
+  color: var(--emerald);
+}
+
+.room-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cyan);
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.room-pill:active {
+  transform: scale(0.96);
+  background: rgba(34, 211, 238, 0.16);
+}
+
+.conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.10);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--text-soft);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conn-pill.connected {
+  background: rgba(77, 235, 169, 0.12);
+  border-color: rgba(77, 235, 169, 0.45);
+  color: var(--emerald);
+}
+
+.conn-pill.waiting {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: var(--amber);
+}
+
+.conn-pill.error {
+  background: rgba(251, 113, 133, 0.12);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: var(--rose);
+}
+
+.conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.conn-pill.connected .conn-dot {
+  box-shadow: 0 0 8px var(--emerald);
+  animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.84); }
+}
+
+.conn-latency {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  opacity: 0.85;
+  font-weight: 700;
+}
+
+.topbar-row-2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Rehearsal Stopwatch (phone-only) */
+.stopwatch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(3, 10, 14, 0.72);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 3px 6px 3px 8px;
+}
+
+.stopwatch-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.stopwatch-time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--text);
+  min-width: 44px;
+  text-align: center;
+}
+
+.stopwatch-wrap.warn {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.12);
+}
+.stopwatch-wrap.warn .stopwatch-time {
+  color: var(--amber);
+}
+
+.stopwatch-wrap.over {
+  border-color: rgba(251, 113, 133, 0.7);
+  background: rgba(251, 113, 133, 0.15);
+}
+.stopwatch-wrap.over .stopwatch-time {
+  color: var(--rose);
+}
+
+.icon-btn-sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-soft);
+  transition: background 0.15s, transform 0.1s;
+}
+.icon-btn-sm:active {
+  transform: scale(0.92);
+}
+.icon-btn-sm.running {
+  background: rgba(77, 235, 169, 0.18);
+  border-color: rgba(77, 235, 169, 0.45);
+  color: var(--emerald);
+}
+
+.util-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wake-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.wake-badge.active {
+  color: var(--emerald);
+  border-color: rgba(77, 235, 169, 0.3);
+  background: rgba(77, 235, 169, 0.08);
+}
+
+.font-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.font-btn {
+  height: 28px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  transition: background 0.15s, border-color 0.15s;
+}
+.font-btn:active:not(:disabled) {
+  background: rgba(77, 235, 169, 0.18);
+  border-color: var(--emerald);
+}
+
+/* UNPAIRED / ROOM CONNECT BANNER OR OVERLAY */
+.room-alert {
+  flex-shrink: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  font-size: 12.5px;
+  color: #FEF3C7;
+}
+.room-alert.show {
+  display: flex;
+}
+.room-alert.error {
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #FFE4E6;
+}
+.room-alert-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* TELEPROMPTER CARD */
+.teleprompter-card {
+  flex: 1;
+  min-height: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  position: relative;
+  overflow: hidden;
+}
+
+.teleprompter-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.slide-progress-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 14.28%;
+  background: linear-gradient(90deg, var(--emerald), var(--cyan));
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tp-header {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.tp-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--cyan-dim);
+  border: 1px solid rgba(34, 211, 238, 0.36);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.slide-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--emerald-dim);
+  border: 1px solid rgba(77, 235, 169, 0.38);
+  color: var(--emerald);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.tp-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.tp-script-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(77, 235, 169, 0.3) transparent;
+}
+
+.tp-script {
+  font-size: var(--script-size, 19px);
+  line-height: 1.68;
+  font-weight: 600;
+  color: #F8FAFC;
+  letter-spacing: 0.015em;
+  user-select: text;
+}
+
+.tp-cue-box {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #FDE68A;
+  font-size: 13.5px;
+  line-height: 1.48;
+  font-weight: 700;
+}
+
+.tp-cue-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--amber);
+}
+
+.tp-next-preview {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tp-next-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.tp-next-text strong {
+  color: var(--text-soft);
+  font-weight: 800;
+}
+
+.tp-swipe-hint {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: rgba(148, 163, 184, 0.72);
+  white-space: nowrap;
+}
+
+@keyframes scriptFade {
+  from { opacity: 0.35; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.teleprompter-card.anim-swap .tp-title,
+.teleprompter-card.anim-swap .tp-script,
+.teleprompter-card.anim-swap .tp-cue-box {
+  animation: scriptFade 0.22s ease-out;
+}
+
+/* CONTEXTUAL ACTION DOCK */
+.actions-dock {
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.actions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.actions-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.sync-state-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.sync-state-tag.show {
+  opacity: 1;
+}
+
+.close-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(251, 113, 133, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  color: #FDA4AF;
+  font-size: 11.5px;
+  font-weight: 800;
+  transition: transform 0.1s, background 0.15s;
+}
+.close-modal-btn:active {
+  transform: scale(0.95);
+  background: rgba(251, 113, 133, 0.24);
+}
+
+.actions-grid {
+  display: grid;
+  gap: 6px;
+}
+.actions-grid.cols-1 { grid-template-columns: 1fr; }
+.actions-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.actions-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+.act-btn {
+  min-height: 38px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  line-height: 1.25;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.act-btn:active {
+  transform: scale(0.96);
+}
+
+.act-btn.active {
+  background: var(--emerald-dim);
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+
+.act-btn.pain.active {
+  background: var(--rose-dim);
+  border-color: var(--rose);
+  color: #FDA4AF;
+}
+
+.act-btn.primary {
+  background: linear-gradient(135deg, rgba(77, 235, 169, 0.22), rgba(34, 211, 238, 0.18));
+  border-color: rgba(77, 235, 169, 0.55);
+  color: #ECFDF5;
+}
+
+.act-btn.warn {
+  background: rgba(251, 113, 133, 0.12);
+  border-color: rgba(251, 113, 133, 0.42);
+  color: #FDA4AF;
+}
+
+.actions-hint {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px 4px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* BOTTOM NAVIGATION BAR */
+.bottom-nav {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.slide-pills {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.slide-pill {
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.slide-pill:active {
+  transform: scale(0.94);
+}
+
+.slide-pill.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #041317;
+  box-shadow: 0 4px 14px rgba(77, 235, 169, 0.35);
+}
+
+.nav-arrows {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 9px;
+}
+
+.nav-btn {
+  height: 52px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  transition: transform 0.1s, opacity 0.15s, box-shadow 0.15s;
+}
+
+.nav-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.nav-btn-prev {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--text);
+}
+
+.nav-btn-next {
+  background: linear-gradient(135deg, #4DEBA9 0%, #22D3EE 100%);
+  color: #041317;
+  box-shadow: 0 8px 24px rgba(77, 235, 169, 0.28);
+}
+
+/* ROOM PAIRING MODAL */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(2, 6, 8, 0.82);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 390px;
+  background: #08181E;
+  border: 1px solid rgba(77, 235, 169, 0.36);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #FFFFFF;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.room-input {
+  width: 100%;
+  height: 50px;
+  border-radius: 12px;
+  background: #041015;
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  color: #FFFFFF;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+}
+.room-input:focus {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(77, 235, 169, 0.16);
+}
+
+.modal-error {
+  display: none;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #FDA4AF;
+  background: rgba(251, 113, 133, 0.12);
+  border: 1px solid rgba(251, 113, 133, 0.36);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.modal-error.show {
+  display: block;
+}
+
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.modal-primary-btn {
+  height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4DEBA9 0%, #22D3EE 100%);
+  color: #041317;
+  font-size: 15px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.modal-secondary-btn {
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Narrow screen safety (375px) */
+@media (max-width: 390px) {
+  .app-shell {
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: 6px;
+  }
+  .brand-name { font-size: 12px; }
+  .room-pill { font-size: 11px; padding: 3px 7px; }
+  .conn-pill { font-size: 10.5px; padding: 3px 7px; }
+  .stopwatch-label { display: none; }
+  .wake-label { display: none; }
+  .tp-title { font-size: 15.5px; }
+  .tp-cue-box { font-size: 12.5px; padding: 8px 10px; }
+  .act-btn { font-size: 11.5px; min-height: 36px; padding: 6px 6px; }
+  .nav-btn { height: 48px; font-size: 15px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<div class="app-shell">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-row-1">
+      <div class="brand-badge">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4DEBA9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>
+          </svg>
+        </div>
+        <span class="brand-name">PetPulse <span class="brand-sub">AI</span></span>
+      </div>
+
+      <button type="button" class="room-pill" id="room-pill" onclick="openRoomModal()" title="切換或重連簡報房間">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span id="room-code-label">未配對</span>
+      </button>
+
+      <div class="conn-pill" id="conn-pill" role="status" aria-live="polite">
+        <span class="conn-dot" aria-hidden="true"></span>
+        <span id="conn-text">尚未配對</span>
+        <span class="conn-latency" id="conn-latency"></span>
+      </div>
+    </div>
+
+    <div class="topbar-row-2">
+      <!-- Local rehearsal stopwatch (phone-only) -->
+      <div class="stopwatch-wrap" id="stopwatch-wrap" title="僅手機本機演練計時，不影響投影畫面">
+        <span class="stopwatch-label">本機計時</span>
+        <span class="stopwatch-time" id="stopwatch-display">00:00</span>
+        <button type="button" class="icon-btn-sm" id="sw-toggle-btn" onclick="toggleStopwatch()" aria-label="開始或暫停本機計時">
+          <svg id="sw-icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6,4 20,12 6,20"/>
+          </svg>
+          <svg id="sw-icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn-sm" onclick="resetStopwatch()" aria-label="歸零本機計時">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="util-right">
+        <div class="wake-badge" id="wake-badge" title="螢幕恆亮狀態">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span class="wake-label" id="wake-label">防休眠</span>
+        </div>
+
+        <div class="font-ctrl">
+          <button type="button" class="font-btn" id="font-dec" onclick="adjustFontSize(-2)" aria-label="縮小講稿字體">A-</button>
+          <button type="button" class="font-btn" id="font-inc" onclick="adjustFontSize(2)" aria-label="放大講稿字體">A+</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ROOM / CONNECTION ALERT BANNER -->
+  <div class="room-alert" id="room-alert">
+    <span id="room-alert-msg"></span>
+    <button type="button" class="room-alert-btn" id="room-alert-action" onclick="handleAlertAction()">重試</button>
+  </div>
+
+  <!-- TELEPROMPTER CARD -->
+  <main class="teleprompter-card" id="teleprompter-card">
+    <div class="slide-progress-bar" id="slide-progress-bar"></div>
+
+    <div class="tp-header">
+      <div class="tp-meta-row">
+        <span class="time-badge" id="tp-time">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15 14"/>
+          </svg>
+          <span id="tp-time-txt">00:00 – 00:10</span>
+        </span>
+        <span class="slide-counter-pill" id="tp-index">1 / 7</span>
+      </div>
+      <h1 class="tp-title" id="tp-title">Slide 1｜封面與定位</h1>
+    </div>
+
+    <div class="tp-script-scroll" id="tp-script-scroll">
+      <p class="tp-script" id="tp-script"></p>
+    </div>
+
+    <div class="tp-cue-box" id="tp-cue-box">
+      <svg class="tp-cue-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18h6"/>
+        <path d="M10 22h4"/>
+        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
+      </svg>
+      <div><span style="color:var(--amber);font-weight:900;">動作節奏：</span><span id="tp-cue"></span></div>
+    </div>
+
+    <div class="tp-next-preview">
+      <div class="tp-next-text" id="tp-next-preview"></div>
+      <span class="tp-swipe-hint">左右滑動切頁</span>
+    </div>
+  </main>
+
+  <!-- CONTEXTUAL SLIDE ACTIONS + GLOBAL CLOSE MODAL -->
+  <section class="actions-dock" aria-label="簡報互動控制">
+    <div class="actions-header">
+      <div class="actions-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4DEBA9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+          <line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+        <span>投影互動遙控</span>
+        <span class="sync-state-tag" id="sync-state-tag">傳送中...</span>
+      </div>
+
+      <button type="button" class="close-modal-btn" id="btn-close-modal" onclick="triggerGlobalCloseModal()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        <span>關閉簡報彈窗</span>
+      </button>
+    </div>
+
+    <div id="contextual-actions"></div>
+  </section>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="投影片導覽">
+    <div class="slide-pills" id="slide-pills"></div>
+    <div class="nav-arrows">
+      <button type="button" class="nav-btn nav-btn-prev" id="btn-prev" onclick="prevSlide()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <span>上一頁</span>
+      </button>
+      <button type="button" class="nav-btn nav-btn-next" id="btn-next" onclick="nextSlide()">
+        <span>下一頁</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- ROOM PAIRING / SWITCH MODAL -->
+<div class="modal-backdrop" id="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="room-modal-title">連線或切換簡報房間</h2>
+      <button type="button" class="modal-close" onclick="closeRoomModal()" aria-label="關閉視窗">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <p class="modal-desc">請輸入電腦端簡報「手機遙控配對」視窗顯示的 6 碼房間代碼（例如 ABCD23），或直接使用手機掃描螢幕上的 QR Code。</p>
+
+    <form id="room-form" onsubmit="submitRoomForm(event)">
+      <input
+        type="text"
+        id="room-input"
+        class="room-input"
+        maxlength="6"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        placeholder="ABCD23"
+        aria-label="6 碼房間代碼"
+      >
+    </form>
+
+    <div class="modal-error" id="room-modal-error"></div>
+
+    <div class="modal-actions">
+      <button type="button" class="modal-primary-btn" id="room-connect-btn" onclick="submitRoomForm()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span>立即連線同步</span>
+      </button>
+      <button type="button" class="modal-secondary-btn" onclick="closeRoomModal()">先在本機預覽講稿（稍後配對）</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// Exact 7 slides synced word-for-word with build_interactive_deck.py
+const SLIDES = [
+  {
+    t: "00:00 – 00:10",
+    title: "Slide 1｜封面與定位",
+    script: "各位評審好，我們是 PetPulse AI。犬貓不會說話，等飼主發現牠痛，往往已經太遲。我們打造一套已經在 Cloudflare 雲端實機運作的 AI 疼痛視覺初篩與健康微服務。",
+    cue: "站定眼神掃視評審，話音落即切第 2 頁。"
+  },
+  {
+    t: "00:10 – 00:26",
+    title: "Slide 2｜市場剛需與兩大斷鏈",
+    script: "根據農業部 2025 調查，全國家貓已達 174.2 萬隻、首度超越家犬。我們從最高剛需的高齡腎病貓切入，解決半夜忍痛誤判與跨院紙本斷鏈兩大痛點。",
+    cue: "用手勢點出 174.2 萬與兩張斷鏈卡後切頁。"
+  },
+  {
+    t: "00:26 – 00:46",
+    title: "Slide 3｜48 點無尺度幾何與基線",
+    script: "技術拒絕黑箱：依據蒙特婁大學 FGS 量表，以雙眼內角距做無尺度正規化，並對齊毛孩自己的 0 分健康基線算偏移量；APP 內按下快篩鍵直接開啟相機與拍照對位輔助線。",
+    cue: "展示 0/10 與模擬 6/10 疼痛緊繃的耳眼形變與位移向量。"
+  },
+  {
+    t: "00:46 – 01:08",
+    title: "Slide 4｜Cloudflare 全端與 5 大 Vision AI",
+    script: "系統已上線 Cloudflare 邊緣雲端：Workers AI 驅動 48 點快篩、血檢 OCR、拍水碗水量偵測、拍成分表 AAFCO 安全鑑定與分流問診 5 大端點，搭配 D1 12 表與 30 組追蹤碼。",
+    cue: "指向實機入口 QR Code（CSTAR2026）與線上簡報 /deck/。"
+  },
+  {
+    t: "01:08 – 01:26",
+    title: "Slide 5｜居家到診間閉環 ＋ 獸醫師法紅線",
+    script: "依據飼主實測回饋，我們升級飲水雙模式（拍水碗 AI vs 醫療 ml）、乾濕食與 AAFCO 成分表鑑定、以及一鍵 24H 急診 GPS 查找，並串連血檢覆核與 48H 免登入獸醫包，嚴守《獸醫師法》。",
+    cue: "強調「2.9 誤讀 29」覆核、24H 急診查找與法律紅線。"
+  },
+  {
+    t: "01:26 – 01:40",
+    title: "Slide 6｜商業模式與三大護城河",
+    script: "邊緣訂閱規劃假設 NT$149/月（夜間急診費 1/10），變動成本約 22 元、毛利率約 79%、約 382 戶損益兩平；長期擴展醫院看板與認證到府保姆交接。",
+    cue: "數字清晰精煉，說完即進第 7 頁避免超時。"
+  },
+  {
+    t: "01:40 – 01:52",
+    title: "Slide 7｜實測驅動迭代與願景收尾",
+    script: "目前雲端 AI、PWA 與桌面小工具已 LIVE，並已回收首波實測問卷、快速上線 24H 急診定位與水碗／成分表 AI 升級；下階段推進端側權重與 LINE 推播。謝謝評審！",
+    cue: "110 秒舉牌時從容收尾，避開 120 秒響鈴！"
+  }
+];
+
+const STORAGE_ROOM_KEY = 'petpulse_remote_room';
+const STORAGE_FONT_KEY = 'petpulse_remote_font_px';
+const POLL_BASE_MS = 350;
+const POLL_MAX_BACKOFF_MS = 4000;
+const FETCH_TIMEOUT_MS = 4500;
+
+let roomCode = '';
+let currentSlide = 0;
+let totalSlides = SLIDES.length;
+let lastServerSeq = 0;
+let pollEpoch = 0;
+let pollTimer = null;
+let consecutiveErrors = 0;
+let notFoundRetries = 0;
+let isRoomMissing = false;
+let hostConnected = false;
+let lastLatencyMs = null;
+
+let activeActionType = '';
+let activeActionPayload = {};
+let localSlideMemory = { s2Phase: 1, s3Mode: 'healthy', s4Layer: 1 };
+
+// Command queue for sequential reliable POSTs without dropping rapid taps
+let commandQueue = [];
+let isFlushingQueue = false;
+
+// Render memoization to avoid redundant DOM writes during 350ms polling
+let renderedSlide = -1;
+let renderedActionKey = '';
+let renderedConnKey = '';
+let renderedRoomLabel = '';
+let renderedAlertKey = '';
+
+// Font size state
+let scriptFontPx = 19;
+
+// Local presenter-only rehearsal stopwatch
+let swSeconds = 0;
+let swInterval = null;
+
+// Screen Wake Lock
+let wakeLockSentinel = null;
+
+// ============================================================
+// SVG Icons Helper (Strict Zero Emojis)
+// ============================================================
+const SVG_ICONS = {
+  layers: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  alert: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  qr: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/><path d="M14 20h2"/></svg>',
+  drop: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+  fileCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>',
+  cross: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>',
+  cpu: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>',
+  db: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>'
+};
+
+// ============================================================
+// Room Normalization & Persistence
+// ============================================================
+function normalizeRoomCode(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+function getInitialRoomCode() {
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl = normalizeRoomCode(params.get('room') || params.get('roomCode'));
+  if (fromUrl) return { code: fromUrl, source: 'url' };
+  try {
+    const fromStorage = normalizeRoomCode(sessionStorage.getItem(STORAGE_ROOM_KEY));
+    if (fromStorage) return { code: fromStorage, source: 'storage' };
+  } catch {}
+  return { code: '', source: 'none' };
+}
+
+function persistRoomCode(code) {
+  try {
+    if (code) sessionStorage.setItem(STORAGE_ROOM_KEY, code);
+    else sessionStorage.removeItem(STORAGE_ROOM_KEY);
+  } catch {}
+  try {
+    const url = new URL(window.location.href);
+    if (code) url.searchParams.set('room', code);
+    else url.searchParams.delete('room');
+    window.history.replaceState(null, '', url.toString());
+  } catch {}
+}
+
+// ============================================================
+// UI Rendering (Memoized)
+// ============================================================
+function buildSlidePills() {
+  const wrap = document.getElementById('slide-pills');
+  wrap.innerHTML = '';
+  for (let i = 0; i < SLIDES.length; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'slide-pill' + (i === currentSlide ? ' active' : '');
+    btn.textContent = String(i + 1);
+    btn.setAttribute('aria-label', '前往第 ' + (i + 1) + ' 頁');
+    btn.onclick = () => goToSlide(i);
+    wrap.appendChild(btn);
+  }
+}
+
+function renderSlideContent(animate) {
+  if (renderedSlide === currentSlide) return;
+  renderedSlide = currentSlide;
+
+  const s = SLIDES[currentSlide] || SLIDES[0];
+  document.getElementById('tp-time-txt').textContent = s.t;
+  document.getElementById('tp-index').textContent = (currentSlide + 1) + ' / ' + SLIDES.length;
+  document.getElementById('tp-title').textContent = s.title;
+  document.getElementById('tp-script').textContent = s.script;
+  document.getElementById('tp-cue').textContent = s.cue;
+
+  const pct = ((currentSlide + 1) / SLIDES.length) * 100;
+  document.getElementById('slide-progress-bar').style.width = pct.toFixed(2) + '%';
+
+  const nextEl = document.getElementById('tp-next-preview');
+  if (currentSlide + 1 < SLIDES.length) {
+    const nxt = SLIDES[currentSlide + 1];
+    nextEl.innerHTML = '下一頁：<strong>' + escapeHtml(nxt.title) + '</strong> (' + escapeHtml(nxt.t) + ')';
+  } else {
+    nextEl.innerHTML = '<strong>已至最後一頁</strong> · 準備 Q&amp;A 與現場掃碼';
+  }
+
+  // Reset script scroll to top on slide switch
+  document.getElementById('tp-script-scroll').scrollTop = 0;
+
+  if (animate) {
+    const card = document.getElementById('teleprompter-card');
+    card.classList.remove('anim-swap');
+    void card.offsetWidth;
+    card.classList.add('anim-swap');
+  }
+
+  const pills = document.getElementById('slide-pills').children;
+  for (let i = 0; i < pills.length; i++) {
+    pills[i].classList.toggle('active', i === currentSlide);
+  }
+
+  document.getElementById('btn-prev').disabled = currentSlide <= 0;
+  document.getElementById('btn-next').disabled = currentSlide >= SLIDES.length - 1;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function syncLocalActionMemory(actionType, payload) {
+  if (actionType === 's2_phase' && payload && (payload.phase === 1 || payload.phase === 2)) {
+    localSlideMemory.s2Phase = Number(payload.phase);
+  } else if (actionType === 's3_mode' && payload && (payload.mode === 'healthy' || payload.mode === 'pain')) {
+    localSlideMemory.s3Mode = String(payload.mode);
+  } else if (actionType === 's4_layer' && payload && [1, 2, 3].includes(Number(payload.layer))) {
+    localSlideMemory.s4Layer = Number(payload.layer);
+  }
+}
+
+function resetLocalSlideMemory() {
+  localSlideMemory = { s2Phase: 1, s3Mode: 'healthy', s4Layer: 1 };
+}
+
+function renderContextualActions() {
+  const payloadKey = JSON.stringify(activeActionPayload || {});
+  const memKey = localSlideMemory.s2Phase + '|' + localSlideMemory.s3Mode + '|' + localSlideMemory.s4Layer;
+  const key = currentSlide + '|' + activeActionType + '|' + payloadKey + '|' + memKey;
+  if (renderedActionKey === key) return;
+  renderedActionKey = key;
+
+  const container = document.getElementById('contextual-actions');
+  let html = '';
+
+  if (currentSlide === 1) {
+    const phase = activeActionType === 's2_phase' ? Number(activeActionPayload?.phase) : localSlideMemory.s2Phase;
+    html =
+      '<div class="actions-grid cols-2">' +
+        '<button type="button" class="act-btn ' + (phase === 1 ? 'active' : '') + '" onclick="fireAction(\'s2_phase\', { phase: 1 })">' +
+          SVG_ICONS.layers + '<span>Phase 1 腎病貓剛需</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn ' + (phase === 2 ? 'active' : '') + '" onclick="fireAction(\'s2_phase\', { phase: 2 })">' +
+          SVG_ICONS.layers + '<span>Phase 2 全齡生態</span>' +
+        '</button>' +
+      '</div>';
+  } else if (currentSlide === 2) {
+    const mode = activeActionType === 's3_mode' ? String(activeActionPayload?.mode || 'healthy') : localSlideMemory.s3Mode;
+    html =
+      '<div class="actions-grid cols-2">' +
+        '<button type="button" class="act-btn ' + (mode === 'healthy' ? 'active' : '') + '" onclick="fireAction(\'s3_mode\', { mode: \'healthy\' })">' +
+          SVG_ICONS.check + '<span>0/10 健康基線</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn pain ' + (mode === 'pain' ? 'active' : '') + '" onclick="fireAction(\'s3_mode\', { mode: \'pain\' })">' +
+          SVG_ICONS.alert + '<span>模擬 6/10 疼痛緊繃</span>' +
+        '</button>' +
+      '</div>';
+  } else if (currentSlide === 3) {
+    const layer = activeActionType === 's4_layer' ? Number(activeActionPayload?.layer) : localSlideMemory.s4Layer;
+    const qrOpen = activeActionType === 'qr_modal' && activeActionPayload?.open === true;
+    html =
+      '<div class="actions-grid cols-2">' +
+        '<button type="button" class="act-btn ' + (layer === 1 ? 'active' : '') + '" onclick="fireAction(\'s4_layer\', { layer: 1 })">' +
+          SVG_ICONS.layers + '<span>01 Edge 託管</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn ' + (layer === 2 ? 'active' : '') + '" onclick="fireAction(\'s4_layer\', { layer: 2 })">' +
+          SVG_ICONS.cpu + '<span>02 5 大 Vision AI</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn ' + (layer === 3 ? 'active' : '') + '" onclick="fireAction(\'s4_layer\', { layer: 3 })">' +
+          SVG_ICONS.db + '<span>03 D1 12 表架構</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn primary ' + (qrOpen ? 'active' : '') + '" onclick="fireAction(\'qr_modal\', { open: true })">' +
+          SVG_ICONS.qr + '<span>投影放大 QR</span>' +
+        '</button>' +
+      '</div>';
+  } else if (currentSlide === 4) {
+    const op = activeActionType === 's5_demo' ? String(activeActionPayload?.op || '') : '';
+    html =
+      '<div class="actions-grid cols-3">' +
+        '<button type="button" class="act-btn ' + (op === 'water' ? 'active' : '') + '" onclick="fireAction(\'s5_demo\', { op: \'water\' })">' +
+          SVG_ICONS.drop + '<span>飲水 +50ml</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn ' + (op === 'ocr' ? 'active' : '') + '" onclick="fireAction(\'s5_demo\', { op: \'ocr\' })">' +
+          SVG_ICONS.fileCheck + '<span>覆核 2.9</span>' +
+        '</button>' +
+        '<button type="button" class="act-btn warn ' + (op === 'emerg' ? 'active' : '') + '" onclick="fireAction(\'s5_demo\', { op: \'emerg\' })">' +
+          SVG_ICONS.cross + '<span>24H 急診</span>' +
+        '</button>' +
+      '</div>';
+  } else if (currentSlide === 6) {
+    const qrOpen = activeActionType === 'qr_modal' && activeActionPayload?.open === true;
+    html =
+      '<div class="actions-grid cols-1">' +
+        '<button type="button" class="act-btn primary ' + (qrOpen ? 'active' : '') + '" onclick="fireAction(\'qr_modal\', { open: true })">' +
+          SVG_ICONS.qr + '<span>投影放大 CSTAR2026 實機體驗 QR Code</span>' +
+        '</button>' +
+      '</div>';
+  } else if (currentSlide === 0) {
+    html = '<div class="actions-hint">就位開場完成後，點「下一頁」或向左滑動切換 Slide 2</div>';
+  } else {
+    html = '<div class="actions-hint">試算滑桿與競品比較表已於電腦簡報端自動循環演示</div>';
+  }
+
+  container.innerHTML = html;
+}
+
+function renderConnectionState() {
+  const desiredRoomLabel = roomCode ? '#' + roomCode : '未配對';
+  if (renderedRoomLabel !== desiredRoomLabel) {
+    renderedRoomLabel = desiredRoomLabel;
+    document.getElementById('room-code-label').textContent = desiredRoomLabel;
+  }
+
+  let statusClass = '';
+  let statusText = '尚未配對';
+  let latencyText = '';
+
+  if (!roomCode) {
+    statusClass = '';
+    statusText = '尚未配對';
+  } else if (isRoomMissing) {
+    statusClass = 'error';
+    statusText = '房號不存在';
+  } else if (consecutiveErrors > 0) {
+    statusClass = 'error';
+    statusText = navigator.onLine === false ? '網路離線' : '重連中';
+  } else if (hostConnected) {
+    statusClass = 'connected';
+    statusText = '主機連線中';
+    if (lastLatencyMs !== null) latencyText = lastLatencyMs + 'ms';
+  } else {
+    statusClass = 'waiting';
+    statusText = '等待電腦簡報開啟';
+    if (lastLatencyMs !== null) latencyText = lastLatencyMs + 'ms';
+  }
+
+  const connKey = statusClass + '|' + statusText + '|' + latencyText;
+  if (renderedConnKey !== connKey) {
+    renderedConnKey = connKey;
+    const pill = document.getElementById('conn-pill');
+    pill.className = 'conn-pill' + (statusClass ? ' ' + statusClass : '');
+    document.getElementById('conn-text').textContent = statusText;
+    document.getElementById('conn-latency').textContent = latencyText;
+  }
+
+  // Alert banner visibility
+  let alertMode = '';
+  let alertMsg = '';
+  let alertBtnText = '';
+
+  if (!roomCode) {
+    alertMode = 'warn';
+    alertMsg = '尚未綁定簡報房號，點右側輸入 6 碼代碼連線。';
+    alertBtnText = '輸入房號';
+  } else if (isRoomMissing) {
+    alertMode = 'error';
+    alertMsg = '找不到房間 #' + roomCode + '，請確認電腦端已開啟配對視窗。';
+    alertBtnText = '重試 / 換房';
+  } else if (consecutiveErrors >= 2) {
+    alertMode = 'error';
+    alertMsg = '網路訊號不穩，正在自動重新連線...';
+    alertBtnText = '立即重連';
+  }
+
+  const alertKey = alertMode + '|' + alertMsg;
+  if (renderedAlertKey !== alertKey) {
+    renderedAlertKey = alertKey;
+    const banner = document.getElementById('room-alert');
+    if (!alertMode) {
+      banner.className = 'room-alert';
+    } else {
+      banner.className = 'room-alert show' + (alertMode === 'error' ? ' error' : '');
+      document.getElementById('room-alert-msg').textContent = alertMsg;
+      document.getElementById('room-alert-action').textContent = alertBtnText;
+    }
+  }
+}
+
+function handleAlertAction() {
+  if (!roomCode || isRoomMissing) {
+    openRoomModal();
+  } else {
+    consecutiveErrors = 0;
+    resyncNow();
+  }
+}
+
+function setSyncTag(visible, text) {
+  const el = document.getElementById('sync-state-tag');
+  if (text) el.textContent = text;
+  el.classList.toggle('show', visible);
+}
+
+// ============================================================
+// Navigation & Contextual Actions (Optimistic + Queued POST)
+// ============================================================
+function triggerHaptic() {
+  try {
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(15);
+  } catch {}
+}
+
+function goToSlide(targetIndex) {
+  const maxIdx = Math.max(0, totalSlides - 1);
+  const nextIdx = Math.max(0, Math.min(maxIdx, targetIndex));
+  if (nextIdx === currentSlide) return;
+
+  triggerHaptic();
+  ensureWakeLock();
+
+  pollEpoch++;
+  currentSlide = nextIdx;
+  activeActionType = '';
+  activeActionPayload = {};
+  resetLocalSlideMemory();
+  renderSlideContent(true);
+  renderContextualActions();
+
+  if (roomCode && !isRoomMissing) {
+    enqueueCommand({
+      kind: 'nav',
+      payload: { role: 'remote', slideIndex: nextIdx }
+    });
+  }
+}
+
+function prevSlide() {
+  goToSlide(currentSlide - 1);
+}
+
+function nextSlide() {
+  goToSlide(currentSlide + 1);
+}
+
+function fireAction(actionType, actionPayload) {
+  triggerHaptic();
+  ensureWakeLock();
+
+  if (!roomCode || isRoomMissing) {
+    openRoomModal('請先連線簡報房間，再操作投影互動按鈕。');
+    return;
+  }
+
+  pollEpoch++;
+  activeActionType = actionType;
+  activeActionPayload = actionPayload || {};
+  syncLocalActionMemory(activeActionType, activeActionPayload);
+  renderContextualActions();
+
+  enqueueCommand({
+    kind: 'action',
+    payload: {
+      role: 'remote',
+      actionType: actionType,
+      actionPayload: actionPayload || {}
+    }
+  });
+}
+
+function triggerGlobalCloseModal() {
+  fireAction('close_modal', {});
+}
+
+function enqueueCommand(cmd) {
+  // Coalesce un-sent consecutive navigation commands so rapid taps land cleanly on target slide
+  if (cmd.kind === 'nav') {
+    commandQueue = commandQueue.filter(item => item.kind !== 'nav' && item.kind !== 'action');
+  }
+  commandQueue.push({
+    kind: cmd.kind,
+    payload: cmd.payload,
+    attempts: 0
+  });
+  flushCommandQueue();
+}
+
+async function flushCommandQueue() {
+  if (isFlushingQueue) return;
+  if (commandQueue.length === 0 || !roomCode) {
+    setSyncTag(false);
+    return;
+  }
+
+  isFlushingQueue = true;
+  setSyncTag(true, '同步中...');
+
+  try {
+    while (commandQueue.length > 0 && roomCode) {
+      // Shift BEFORE awaiting so newly enqueued user taps never collide with the in-flight item
+      const item = commandQueue.shift();
+      const sentForRoom = roomCode;
+      let completed = false;
+
+      while (!completed && sentForRoom === roomCode) {
+        const t0 = performance.now();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+
+        try {
+          const res = await fetch('/api/deck-remote/' + encodeURIComponent(sentForRoom) + '/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(item.payload),
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+
+          if (res.status === 404) {
+            commandQueue = [];
+            isRoomMissing = true;
+            hostConnected = false;
+            renderConnectionState();
+            completed = true;
+            break;
+          }
+
+          if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
+
+          const data = await res.json();
+          lastLatencyMs = Math.max(1, Math.round(performance.now() - t0));
+          consecutiveErrors = 0;
+          isRoomMissing = false;
+
+          if (sentForRoom === roomCode && data && data.ok !== false) {
+            if (typeof data.totalSlides === 'number' && data.totalSlides >= 1) {
+              totalSlides = Math.min(SLIDES.length, data.totalSlides);
+            }
+            if (typeof data.seq === 'number' && data.seq > lastServerSeq) {
+              lastServerSeq = data.seq;
+            }
+            hostConnected = Boolean(data.hostConnected);
+            pollEpoch++;
+
+            if (commandQueue.length === 0) {
+              if (typeof data.slideIndex === 'number') {
+                const clamped = Math.max(0, Math.min(SLIDES.length - 1, data.slideIndex));
+                if (clamped !== currentSlide) {
+                  currentSlide = clamped;
+                  resetLocalSlideMemory();
+                  renderSlideContent(true);
+                }
+              }
+              activeActionType = data.actionType || '';
+              activeActionPayload = parseActionPayload(data.actionPayload);
+              syncLocalActionMemory(activeActionType, activeActionPayload);
+              renderContextualActions();
+            }
+            renderConnectionState();
+          }
+          completed = true;
+        } catch (err) {
+          clearTimeout(timer);
+          if (sentForRoom !== roomCode) {
+            completed = true;
+            break;
+          }
+          // Skip retrying obsolete nav if user already queued a newer navigation target
+          if (item.kind === 'nav' && commandQueue.some(q => q.kind === 'nav')) {
+            completed = true;
+            break;
+          }
+          item.attempts++;
+          consecutiveErrors++;
+          renderConnectionState();
+
+          if (item.attempts >= 4) {
+            completed = true;
+          } else {
+            const retryDelay = Math.min(1200, 300 * item.attempts);
+            await sleep(retryDelay);
+          }
+        }
+      }
+    }
+  } finally {
+    isFlushingQueue = false;
+    setSyncTag(false);
+  }
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function parseActionPayload(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    return JSON.parse(String(raw)) || {};
+  } catch {
+    return {};
+  }
+}
+
+// ============================================================
+// Adaptive 350ms Polling & Resync
+// ============================================================
+function scheduleNextPoll(delayMs) {
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  if (!roomCode || isRoomMissing || document.hidden) return;
+  pollTimer = setTimeout(pollOnce, delayMs);
+}
+
+async function pollOnce() {
+  pollTimer = null;
+  if (!roomCode || isRoomMissing || document.hidden) return;
+
+  const targetRoom = roomCode;
+  const epochAtStart = pollEpoch;
+  const t0 = performance.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+
+  try {
+    const res = await fetch('/api/deck-remote/' + encodeURIComponent(targetRoom) + '?role=remote', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+
+    if (targetRoom !== roomCode) return;
+
+    if (res.status === 404) {
+      if (notFoundRetries < 2) {
+        notFoundRetries++;
+        scheduleNextPoll(600);
+        return;
+      }
+      isRoomMissing = true;
+      hostConnected = false;
+      renderConnectionState();
+      return;
+    }
+
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status);
+    }
+
+    const data = await res.json();
+    if (targetRoom !== roomCode) return;
+
+    lastLatencyMs = Math.max(1, Math.round(performance.now() - t0));
+    consecutiveErrors = 0;
+    notFoundRetries = 0;
+    isRoomMissing = false;
+    hostConnected = Boolean(data.hostConnected);
+
+    if (typeof data.totalSlides === 'number' && data.totalSlides >= 1) {
+      totalSlides = Math.min(SLIDES.length, data.totalSlides);
+    }
+
+    // Apply incoming state ONLY when seq changed and no local mutations happened during this poll
+    const noPendingLocal = commandQueue.length === 0 && !isFlushingQueue && epochAtStart === pollEpoch;
+    const incomingSeq = typeof data.seq === 'number' ? data.seq : 0;
+
+    if (noPendingLocal && (lastServerSeq === 0 || incomingSeq > lastServerSeq)) {
+      lastServerSeq = Math.max(lastServerSeq, incomingSeq);
+      if (typeof data.slideIndex === 'number') {
+        const clamped = Math.max(0, Math.min(SLIDES.length - 1, data.slideIndex));
+        if (clamped !== currentSlide) {
+          currentSlide = clamped;
+          resetLocalSlideMemory();
+          renderSlideContent(true);
+        }
+      }
+      activeActionType = data.actionType || '';
+      activeActionPayload = parseActionPayload(data.actionPayload);
+      syncLocalActionMemory(activeActionType, activeActionPayload);
+      renderContextualActions();
+    }
+
+    renderConnectionState();
+    scheduleNextPoll(POLL_BASE_MS);
+  } catch (err) {
+    clearTimeout(timer);
+    if (targetRoom !== roomCode) return;
+    consecutiveErrors++;
+    renderConnectionState();
+    const backoff = Math.min(POLL_MAX_BACKOFF_MS, Math.round(500 * Math.pow(1.6, consecutiveErrors - 1)));
+    scheduleNextPoll(backoff);
+  }
+}
+
+function resyncNow() {
+  if (!roomCode || document.hidden) return;
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  isRoomMissing = false;
+  notFoundRetries = 0;
+  pollOnce();
+}
+
+// ============================================================
+// Room Pairing Modal
+// ============================================================
+function openRoomModal(errorMsg) {
+  const modal = document.getElementById('room-modal');
+  const input = document.getElementById('room-input');
+  const errEl = document.getElementById('room-modal-error');
+  input.value = roomCode || '';
+  if (errorMsg) {
+    errEl.textContent = errorMsg;
+    errEl.classList.add('show');
+  } else {
+    errEl.classList.remove('show');
+  }
+  modal.classList.add('open');
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 60);
+}
+
+function closeRoomModal() {
+  document.getElementById('room-modal').classList.remove('open');
+}
+
+async function submitRoomForm(e) {
+  if (e) e.preventDefault();
+  const input = document.getElementById('room-input');
+  const errEl = document.getElementById('room-modal-error');
+  const btn = document.getElementById('room-connect-btn');
+  const candidate = normalizeRoomCode(input.value);
+
+  if (candidate.length < 4) {
+    errEl.textContent = '請輸入有效的 6 碼房間代碼（英數字大寫）。';
+    errEl.classList.add('show');
+    return;
+  }
+
+  btn.disabled = true;
+  errEl.classList.remove('show');
+
+  try {
+    const t0 = performance.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+    const res = await fetch('/api/deck-remote/' + encodeURIComponent(candidate) + '?role=remote', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+
+    if (res.status === 404) {
+      errEl.textContent = '找不到房間 #' + candidate + '，請確認電腦簡報已開啟「手機遙控配對」並核對代碼。';
+      errEl.classList.add('show');
+      return;
+    }
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status);
+    }
+
+    const data = await res.json();
+    lastLatencyMs = Math.max(1, Math.round(performance.now() - t0));
+    switchRoomState(candidate, data);
+    closeRoomModal();
+  } catch (err) {
+    errEl.textContent = '連線檢查失敗，請確認網路狀態後再試一次。';
+    errEl.classList.add('show');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function switchRoomState(newCode, initialData) {
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  pollEpoch++;
+  commandQueue = [];
+  roomCode = newCode;
+  persistRoomCode(newCode);
+  consecutiveErrors = 0;
+  notFoundRetries = 0;
+  isRoomMissing = false;
+  lastServerSeq = 0;
+
+  if (initialData) {
+    hostConnected = Boolean(initialData.hostConnected);
+    if (typeof initialData.totalSlides === 'number' && initialData.totalSlides >= 1) {
+      totalSlides = Math.min(SLIDES.length, initialData.totalSlides);
+    }
+    if (typeof initialData.seq === 'number') {
+      lastServerSeq = initialData.seq;
+    }
+    resetLocalSlideMemory();
+    if (typeof initialData.slideIndex === 'number') {
+      currentSlide = Math.max(0, Math.min(SLIDES.length - 1, initialData.slideIndex));
+    }
+    activeActionType = initialData.actionType || '';
+    activeActionPayload = parseActionPayload(initialData.actionPayload);
+    syncLocalActionMemory(activeActionType, activeActionPayload);
+    renderSlideContent(true);
+    renderContextualActions();
+  }
+
+  renderConnectionState();
+  scheduleNextPoll(initialData ? POLL_BASE_MS : 10);
+}
+
+// ============================================================
+// Font Size Controls
+// ============================================================
+function loadFontSize() {
+  try {
+    const saved = parseInt(localStorage.getItem(STORAGE_FONT_KEY), 10);
+    if (Number.isFinite(saved) && saved >= 15 && saved <= 27) {
+      scriptFontPx = saved;
+    }
+  } catch {}
+  applyFontSize();
+}
+
+function adjustFontSize(delta) {
+  triggerHaptic();
+  scriptFontPx = Math.max(15, Math.min(27, scriptFontPx + delta));
+  try {
+    localStorage.setItem(STORAGE_FONT_KEY, String(scriptFontPx));
+  } catch {}
+  applyFontSize();
+}
+
+function applyFontSize() {
+  document.documentElement.style.setProperty('--script-size', scriptFontPx + 'px');
+  document.getElementById('font-dec').disabled = scriptFontPx <= 15;
+  document.getElementById('font-inc').disabled = scriptFontPx >= 27;
+}
+
+// ============================================================
+// Local Rehearsal Stopwatch (Phone-only)
+// ============================================================
+function fmtStopwatch(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return m + ':' + s;
+}
+
+function renderStopwatch() {
+  document.getElementById('stopwatch-display').textContent = fmtStopwatch(swSeconds);
+  const wrap = document.getElementById('stopwatch-wrap');
+  wrap.classList.toggle('warn', swSeconds >= 110 && swSeconds < 120);
+  wrap.classList.toggle('over', swSeconds >= 120);
+
+  const running = swInterval !== null;
+  document.getElementById('sw-toggle-btn').classList.toggle('running', running);
+  document.getElementById('sw-icon-play').style.display = running ? 'none' : 'block';
+  document.getElementById('sw-icon-pause').style.display = running ? 'block' : 'none';
+}
+
+function toggleStopwatch() {
+  triggerHaptic();
+  ensureWakeLock();
+  if (swInterval) {
+    clearInterval(swInterval);
+    swInterval = null;
+  } else {
+    swInterval = setInterval(() => {
+      swSeconds++;
+      renderStopwatch();
+    }, 1000);
+  }
+  renderStopwatch();
+}
+
+function resetStopwatch() {
+  triggerHaptic();
+  if (swInterval) {
+    clearInterval(swInterval);
+    swInterval = null;
+  }
+  swSeconds = 0;
+  renderStopwatch();
+}
+
+// ============================================================
+// Screen Wake Lock
+// ============================================================
+function updateWakeBadge(active) {
+  const badge = document.getElementById('wake-badge');
+  const label = document.getElementById('wake-label');
+  badge.classList.toggle('active', active);
+  label.textContent = active ? '螢幕恆亮' : '防休眠';
+}
+
+async function ensureWakeLock() {
+  if (!('wakeLock' in navigator) || document.hidden) return;
+  if (wakeLockSentinel && !wakeLockSentinel.released) return;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    updateWakeBadge(true);
+    wakeLockSentinel.addEventListener('release', () => {
+      updateWakeBadge(false);
+    });
+  } catch {
+    updateWakeBadge(false);
+  }
+}
+
+// ============================================================
+// Touch Swipe & Keyboard Handlers
+// ============================================================
+function setupSwipeNavigation() {
+  const card = document.getElementById('teleprompter-card');
+  let startX = 0;
+  let startY = 0;
+  let startT = 0;
+  let tracking = false;
+
+  card.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    const target = e.target;
+    if (target && target.closest && target.closest('button, input, a')) {
+      tracking = false;
+      return;
+    }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startT = performance.now();
+    tracking = true;
+  }, { passive: true });
+
+  card.addEventListener('touchcancel', () => {
+    tracking = false;
+  }, { passive: true });
+
+  card.addEventListener('touchend', (e) => {
+    if (!tracking || e.changedTouches.length !== 1) return;
+    tracking = false;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    const dt = performance.now() - startT;
+    if (dt <= 600 && Math.abs(dx) >= 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) nextSlide();
+      else prevSlide();
+    }
+  }, { passive: true });
+}
+
+function setupKeyboardShortcuts() {
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      if (e.key === 'Escape') closeRoomModal();
+      return;
+    }
+    if (document.getElementById('room-modal').classList.contains('open')) {
+      if (e.key === 'Escape') closeRoomModal();
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+      e.preventDefault();
+      nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      prevSlide();
+    } else if (e.key >= '1' && e.key <= '7') {
+      goToSlide(parseInt(e.key, 10) - 1);
+    }
+  });
+}
+
+// ============================================================
+// Lifecycle & Init
+// ============================================================
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+  } else {
+    ensureWakeLock();
+    resyncNow();
+  }
+});
+
+window.addEventListener('pageshow', () => {
+  ensureWakeLock();
+  resyncNow();
+});
+
+window.addEventListener('online', () => {
+  consecutiveErrors = 0;
+  resyncNow();
+});
+
+window.addEventListener('offline', () => {
+  consecutiveErrors = Math.max(1, consecutiveErrors);
+  renderConnectionState();
+});
+
+// Close room modal on backdrop click
+document.getElementById('room-modal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeRoomModal();
+});
+
+// Uppercase input normalization while typing
+document.getElementById('room-input').addEventListener('input', (e) => {
+  const cleaned = normalizeRoomCode(e.target.value);
+  if (e.target.value !== cleaned) e.target.value = cleaned;
+});
+
+// Acquire wake lock on first interaction if blocked before gesture
+window.addEventListener('pointerdown', () => {
+  ensureWakeLock();
+}, { once: true, passive: true });
+
+(function init() {
+  loadFontSize();
+  buildSlidePills();
+  renderSlideContent(false);
+  renderContextualActions();
+  renderStopwatch();
+  setupSwipeNavigation();
+  setupKeyboardShortcuts();
+  ensureWakeLock();
+
+  const initial = getInitialRoomCode();
+  if (initial.code) {
+    roomCode = initial.code;
+    persistRoomCode(roomCode);
+    renderConnectionState();
+    pollOnce();
+  } else {
+    renderConnectionState();
+    openRoomModal();
+  }
+})();
+</script>
+</body>
+</html>
