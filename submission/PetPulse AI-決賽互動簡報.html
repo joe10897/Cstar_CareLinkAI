@@ -630,7 +630,8 @@ input[type=range]#user-slider::-moz-range-thumb {
 /* ==================== FLOATING CONTROL DOCK & REMOTE SYNC ==================== */
 #dock {
   position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 40;
-  display: flex; align-items: center; gap: 9px; padding: 8px 14px; border-radius: 999px;
+  display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  max-width: calc(100vw - 20px);
   background: rgba(5, 13, 16, 0.90); border: 1px solid rgba(77, 235, 169, 0.30);
   backdrop-filter: blur(14px); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
   transition: opacity 0.28s ease, transform 0.28s ease;
@@ -655,18 +656,41 @@ input[type=range]#user-slider::-moz-range-thumb {
   opacity: 0; pointer-events: none; transform: translate(-50%, 16px);
 }
 .nav-dot {
-  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(148,163,184,.35);
-  background: rgba(255,255,255,.05); color: #CBD5E1; font-size: 13px; font-weight: 800;
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(148,163,184,.35);
+  background: rgba(255,255,255,.05); color: #CBD5E1; font-size: 12.5px; font-weight: 800;
   cursor: pointer; font-family: var(--font); transition: all .2s;
 }
 .nav-dot.active { background: var(--emerald); color: #041317; border-color: var(--emerald); transform: scale(1.1); }
-.nav-dot.qa-dot { border-color: rgba(34,211,238,.45); color: #67E8F9; background: rgba(34,211,238,.08); }
-.nav-dot.qa-dot.active { background: linear-gradient(135deg, var(--cyan), var(--emerald)); color: #041317; border-color: var(--cyan); }
-.dock-sep {
-  font-size: 11px; font-weight: 900; letter-spacing: 0.05em; color: var(--amber);
-  padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35);
-  margin: 0 2px; white-space: nowrap;
+.dock-qa-wrap { position: relative; display: inline-flex; align-items: center; }
+.dock-btn.dock-qa-btn {
+  border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.10); color: #FDE68A;
 }
+.dock-btn.dock-qa-btn.active, .dock-btn.dock-qa-btn[aria-expanded="true"] {
+  border-color: var(--amber); background: rgba(251,191,36,.24); color: #FFF;
+  box-shadow: 0 0 16px rgba(251,191,36,.26);
+}
+.dock-qa-menu {
+  position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  width: 470px; padding: 10px; border-radius: 18px; z-index: 50;
+  background: rgba(5, 13, 16, 0.96); border: 1.5px solid rgba(251, 191, 36, 0.48);
+  backdrop-filter: blur(16px); box-shadow: 0 20px 54px rgba(0, 0, 0, 0.82);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.dock-qa-menu[hidden] { display: none !important; }
+.dock-qa-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%;
+  padding: 10px 13px; border-radius: 12px; cursor: pointer; text-align: left;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(148,163,184,.2);
+  color: #E2E8F0; font-family: var(--font); font-size: 14px; font-weight: 700;
+  transition: all 0.18s ease;
+}
+.dock-qa-item:hover { background: rgba(251,191,36,.14); border-color: rgba(251,191,36,.5); color: #FFF; }
+.dock-qa-item.active { background: rgba(77,235,169,.16); border-color: var(--emerald); color: #FFF; }
+.dock-qa-item .qa-tag { font-size: 11.5px; font-weight: 900; color: var(--amber); letter-spacing: .04em; }
+.dock-qa-item.active .qa-tag { color: var(--emerald); }
+.dock-btn.portal-btn { border-color: rgba(77,235,169,.38); background: rgba(77,235,169,.09); color: #A7F3D0; }
+.dock-btn.portal-btn.p-admin { border-color: rgba(34,211,238,.38); background: rgba(34,211,238,.09); color: #A5F3FC; }
+.dock-btn .ui-ico { width: 14px; height: 14px; }
 
 /* ==================== SLIDES 8-10 JUDGE Q&A APPENDIX ==================== */
 .qa-badge {
@@ -742,10 +766,17 @@ input[type=range]#user-slider::-moz-range-thumb {
   box-shadow: 0 0 10px rgba(77,235,169,.6);
 }
 .dock-btn {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; gap: 4px;
   cursor: pointer; border: 1px solid rgba(148,163,184,.3); background: rgba(255,255,255,.06);
-  color: #E2E8F0; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: #E2E8F0; padding: 6px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
   font-family: var(--font); transition: all .2s; white-space: nowrap;
+}
+@media (max-width: 1480px) {
+  #dock { gap: 4px; padding: 5px 9px; }
+  .nav-dot { width: 25px; height: 25px; font-size: 11.5px; }
+  .dock-btn { padding: 5px 8px; font-size: 11.5px; gap: 3px; }
+  .dock-btn .ui-ico { width: 12px; height: 12px; }
+  .remote-code-tag { font-size: 11px; padding: 1px 4px; }
 }
 .dock-btn:hover { background: rgba(77,235,169,.18); border-color: var(--emerald); color: #FFF; }
 .dock-btn.loop-on {
@@ -836,6 +867,28 @@ input[type=range]#user-slider::-moz-range-thumb {
   max-width: 1120px; max-height: 92vh; overflow: auto;
   background: #08181E; border: 1.5px solid var(--emerald); border-radius: 26px;
   padding: 28px; box-shadow: 0 30px 100px rgba(0, 0, 0, 0.85); position: relative;
+}
+#modal-card.live-portal {
+  width: 92vw; max-width: 1580px; height: 86vh; max-height: 86vh;
+  padding: 0; display: flex; flex-direction: column; overflow: hidden;
+}
+#modal-card.live-portal #modal-close-btn { display: none !important; }
+#modal-card.live-portal #modal-body {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; height: 100%;
+}
+.lp-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 18px; background: #051015; border-bottom: 1px solid rgba(77,235,169,.28); flex-shrink: 0;
+}
+.lp-url-pill {
+  font-family: Consolas, 'Courier New', monospace; font-size: 13px; color: var(--cyan);
+  background: rgba(255,255,255,.05); border: 1px solid rgba(34,211,238,.28);
+  padding: 5px 12px; border-radius: 999px; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lp-notice {
+  display: none; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 18px; background: rgba(251,191,36,.13); border-bottom: 1px solid rgba(251,191,36,.38);
+  color: #FDE68A; font-size: 13.5px; font-weight: 700; flex-shrink: 0;
 }
 
 /* CLEAN PDF PRINT MODE (@page 1920x1080 exact 16:9 vector export) */
@@ -1225,7 +1278,13 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
 
         <div class="glass-card anim-right" id="s4-inspector" style="--d:260ms;padding:24px 26px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
           <div>
-            <div style="font-size:16px;color:var(--emerald);font-weight:800;letter-spacing:.04em;">LIVE EDGE ARCHITECTURE INSPECTOR（點擊左側各層切換查看）</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div style="font-size:15px;color:var(--emerald);font-weight:800;letter-spacing:.04em;">LIVE EDGE ARCHITECTURE INSPECTOR</div>
+              <div style="display:inline-flex;gap:8px;flex-shrink:0;">
+                <button type="button" class="chip" id="s4-portal-home" style="padding:5px 12px;font-size:13.5px;border-color:rgba(77,235,169,.45);color:var(--emerald);" onclick="openLivePortalModal('home')"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>實機首頁 /app/home</span></button>
+                <button type="button" class="chip" id="s4-portal-admin" style="padding:5px 12px;font-size:13.5px;border-color:rgba(34,211,238,.45);color:var(--cyan);" onclick="openLivePortalModal('admin')"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>實測後台 /beta-analytics</span></button>
+              </div>
+            </div>
             <h2 id="arch-title" style="font-size:30px;font-weight:900;margin-top:6px;color:#FFF;">Cloudflare Workers 邊緣部署實況</h2>
             <p id="arch-desc" style="font-size:19px;color:#CBD5E1;line-height:1.5;margin-top:6px;">
               單一 Worker 統一供應 React + Vite 靜態資源與 RESTful API，無傳統 VM 維運負擔，支援一鍵展示沙盒模式與真實多租戶切換。
@@ -1883,18 +1942,31 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
 <!-- FLOATING DOCK (collapsed by default) -->
 <div id="dock" class="dock-hidden">
   <button class="dock-btn" onclick="prevSlide()"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>上一頁</span></button>
-  <div id="dots" style="display:flex;gap:6px;"></div>
+  <div id="dots" style="display:flex;gap:5px;"></div>
+  <div class="dock-qa-wrap" id="dock-qa-wrap">
+    <button type="button" id="dock-qa-btn" class="dock-btn dock-qa-btn" aria-expanded="false" aria-haspopup="true" onclick="toggleDockQaMenu(event)" title="展開評審 Q&amp;A 附錄選單">
+      <span id="dock-qa-label">Q&amp;A</span>
+      <span id="dock-qa-chev" style="display:inline-flex;transition:transform .2s ease;"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></span>
+    </button>
+    <div id="dock-qa-menu" class="dock-qa-menu" hidden>
+      <button type="button" class="dock-qa-item" data-slide-idx="7" onclick="goSlide(7);closeDockQaMenu();"><span class="qa-tag">P.8 · Q&amp;A 01</span><span>Slide 8｜Q&amp;A 01：營運模式、行銷策略與獲利試算</span></button>
+      <button type="button" class="dock-qa-item" data-slide-idx="8" onclick="goSlide(8);closeDockQaMenu();"><span class="qa-tag">P.9 · Q&amp;A 02</span><span>Slide 9｜Q&amp;A 02：品種／情緒／疼痛準確度防線</span></button>
+      <button type="button" class="dock-qa-item" data-slide-idx="9" onclick="goSlide(9);closeDockQaMenu();"><span class="qa-tag">P.10 · Q&amp;A 03</span><span>Slide 10｜Q&amp;A 03：AI 疼痛分析模型與端雲分工</span></button>
+    </div>
+  </div>
   <button class="dock-btn" onclick="nextSlide()"><span>下一頁</span><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+  <button type="button" class="dock-btn portal-btn" id="dock-portal-home" onclick="openLivePortalModal('home')" title="在簡報視窗內展示實機首頁 /app/home"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>實機首頁</span></button>
+  <button type="button" class="dock-btn portal-btn p-admin" id="dock-portal-admin" onclick="openLivePortalModal('admin')" title="在簡報視窗內展示實測後台 /admin/beta-analytics"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>實測後台</span></button>
   <button class="dock-btn remote-pill" id="dock-remote-btn" onclick="openPairingModal()" title="手機遙控與即時講稿同步">
     <span class="remote-dot" id="dock-remote-dot"></span>
     <span>手機遙控</span>
     <span class="remote-code-tag" id="dock-room-tag">配對中</span>
   </button>
   <button class="dock-btn" onclick="toggleNotes()"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg><span>講稿 (N)</span></button>
-  <button class="dock-btn" onclick="replayAnim()"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>重播動畫 (R)</span></button>
-  <button class="dock-btn loop-on" id="auto-loop-btn" onclick="toggleAutoLoop()" title="按 A 開關每頁按鈕自動循環演示"><span id="auto-loop-ico" style="display:inline-flex;"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span><span id="auto-loop-txt">自動循環：開 (A)</span></button>
+  <button class="dock-btn" onclick="replayAnim()"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>重播 (R)</span></button>
+  <button class="dock-btn loop-on" id="auto-loop-btn" onclick="toggleAutoLoop()" title="按 A 開關每頁按鈕自動循環演示"><span id="auto-loop-ico" style="display:inline-flex;"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span><span id="auto-loop-txt">循環：開 (A)</span></button>
   <button class="dock-btn" onclick="toggleFullscreen()"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span>全螢幕 (F)</span></button>
-  <button class="dock-btn" onclick="toggleDock()" title="按 H 切換隱藏/顯示底部控制列"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span>隱藏列 (H)</span></button>
+  <button class="dock-btn" onclick="toggleDock()" title="按 H 切換隱藏/顯示底部控制列"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span>隱藏 (H)</span></button>
 </div>
 <button id="dock-reveal-btn" onclick="toggleDock()" title="顯示底部控制列與手機遙控 (H)" aria-label="顯示底部控制列">
   <svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg><span class="remote-dot" id="reveal-remote-dot"></span><span>控制列 (H)</span>
@@ -1916,7 +1988,7 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
 <!-- UNIVERSAL MODAL -->
 <div id="modal" onclick="if(event.target===this) closeModal()">
   <div id="modal-card">
-    <button onclick="closeModal()" aria-label="關閉視窗" style="position:sticky;top:0;float:right;cursor:pointer;border:none;background:rgba(255,255,255,.14);color:#FFF;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <button id="modal-close-btn" onclick="closeModal()" aria-label="關閉視窗" style="position:sticky;top:0;float:right;cursor:pointer;border:none;background:rgba(255,255,255,.14);color:#FFF;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;"><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div id="modal-body"></div>
   </div>
 </div>
@@ -1958,6 +2030,8 @@ let autoStepIdx = 0;
 let isAutoTrigger = false;
 let econAnimId = null;
 let activeModalKind = null;
+let livePortalSyncTimer = null;
+let lastLpSyncKey = '';
 
 // Remote Sync Host State
 let roomCode = '';
@@ -2055,21 +2129,50 @@ fitStage();
   rafId = requestAnimationFrame(step);
 })();
 
-// Dots & Top Progress Bar (Slides 1-7 + Q&A 8-10)
+// Dots (Slides 1-7) & Expandable Q&A Dock Menu (Slides 8-10)
 const dotsWrap = document.getElementById('dots');
-slides.forEach((_, i) => {
-  if (i === 7) {
-    const sep = document.createElement('span');
-    sep.className = 'dock-sep';
-    sep.textContent = 'Q&A';
-    dotsWrap.appendChild(sep);
-  }
+for (let i = 0; i < 7; i++) {
   const b = document.createElement('button');
-  b.className = 'nav-dot' + (i >= 7 ? ' qa-dot' : '') + (i === 0 ? ' active' : '');
+  b.className = 'nav-dot' + (i === 0 ? ' active' : '');
   b.textContent = i + 1;
-  b.title = i >= 7 ? `Q&A 附錄 ${i - 6}` : `Slide ${i + 1}`;
-  b.onclick = () => goSlide(i);
+  b.title = `Slide ${i + 1}`;
+  b.onclick = () => { closeDockQaMenu(); goSlide(i); };
   dotsWrap.appendChild(b);
+}
+
+function updateDockQaState() {
+  const qaBtn = document.getElementById('dock-qa-btn');
+  const qaLbl = document.getElementById('dock-qa-label');
+  const isQa = cur >= 7;
+  if (qaBtn) qaBtn.classList.toggle('active', isQa);
+  if (qaLbl) qaLbl.textContent = isQa ? `Q&A (P${cur + 1})` : 'Q&A';
+  document.querySelectorAll('#dock-qa-menu .dock-qa-item').forEach(item => {
+    item.classList.toggle('active', Number(item.dataset.slideIdx) === cur);
+  });
+}
+function closeDockQaMenu() {
+  const menu = document.getElementById('dock-qa-menu');
+  const btn = document.getElementById('dock-qa-btn');
+  const chev = document.getElementById('dock-qa-chev');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (chev) chev.style.transform = 'rotate(0deg)';
+}
+function toggleDockQaMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('dock-qa-menu');
+  const btn = document.getElementById('dock-qa-btn');
+  const chev = document.getElementById('dock-qa-chev');
+  if (!menu) return;
+  const willOpen = menu.hidden;
+  menu.hidden = !willOpen;
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  if (chev) chev.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('dock-qa-wrap');
+  const menu = document.getElementById('dock-qa-menu');
+  if (menu && !menu.hidden && wrap && !wrap.contains(e.target)) closeDockQaMenu();
 });
 
 function updateNotes() {
@@ -2104,6 +2207,7 @@ function goSlide(idx, opts = {}) {
 
   cur = idx;
   dotsWrap.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === cur));
+  updateDockQaState();
   updateProgress();
   updateNotes();
   if (cur === 1) animateCounter();
@@ -2957,17 +3061,216 @@ function selectS10Node(node, skipCooldown) {
 
 runAuto(() => { setS8Tab('b2c'); setS8Scale(0); setS9Factor('breed'); setS10Mode('live'); });
 
-// Modals (QR Zoom, Remote Pairing, Screenshot Zoom, 48H Vet Packet)
+// Modals (QR Zoom, Remote Pairing, Live Portal, Screenshot Zoom, 48H Vet Packet)
+const PORTAL_PATHS = {
+  home: '/app/home',
+  fgs: '/app/fgs-scan',
+  chat: '/app/chat',
+  trends: '/app/trends',
+  admin: '/admin/beta-analytics',
+  dataset: '/admin/fgs-dataset',
+  crm: '/admin/clinic-crm',
+};
+const JS_ICO_CLOSE = '<svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const JS_ICO_RELOAD = '<svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+const JS_ICO_EXT = '<svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+
+function stopLivePortalSync() {
+  if (livePortalSyncTimer) {
+    clearInterval(livePortalSyncTimer);
+    livePortalSyncTimer = null;
+  }
+  lastLpSyncKey = '';
+}
+
+function startLivePortalSync() {
+  stopLivePortalSync();
+  livePortalSyncTimer = setInterval(syncLivePortalBanner, 250);
+}
+
 function openModal(html, kind = 'generic') {
+  if (kind !== 'live_portal') stopLivePortalSync();
   activeModalKind = kind;
+  const card = document.getElementById('modal-card');
+  if (card) card.classList.toggle('live-portal', kind === 'live_portal');
   document.getElementById('modal-body').innerHTML = html;
   document.getElementById('modal').classList.add('open');
   if (autoLoopTimer) { clearTimeout(autoLoopTimer); autoLoopTimer = null; }
 }
 function closeModal() {
+  stopLivePortalSync();
+  const prevKind = activeModalKind;
   activeModalKind = null;
   document.getElementById('modal').classList.remove('open');
+  const card = document.getElementById('modal-card');
+  if (card) card.classList.remove('live-portal');
+  document.getElementById('modal-body').innerHTML = '';
+  if (prevKind === 'live_portal' && !applyingRemote && roomCode) {
+    pushHostCommand({ actionType: 'close_modal', actionPayload: {} });
+  }
   scheduleSlideLoop(1800);
+}
+
+function syncLivePortalBanner() {
+  if (activeModalKind !== 'live_portal') return;
+  const iframe = document.getElementById('live-portal-iframe');
+  const urlPill = document.getElementById('lp-url-pill');
+  const notice = document.getElementById('lp-login-notice');
+  const noticeTxt = document.getElementById('lp-login-notice-txt');
+  const stTxt = document.getElementById('lp-status-txt');
+  const ext = document.getElementById('lp-ext-link');
+  const swHome = document.getElementById('lp-sw-home');
+  const swAdmin = document.getElementById('lp-sw-admin');
+  if (!iframe) return;
+  try {
+    const win = iframe.contentWindow;
+    const loc = win && win.location;
+    if (!loc || loc.protocol === 'about:' || !loc.pathname || loc.pathname === 'blank') return;
+    const curPath = loc.pathname + (loc.search || '') + (loc.hash || '');
+    let ready = '';
+    try { ready = (iframe.contentDocument && iframe.contentDocument.readyState) || ''; } catch (_) {}
+    const syncKey = curPath + '|' + ready;
+    if (syncKey === lastLpSyncKey) return;
+    lastLpSyncKey = syncKey;
+
+    const full = REMOTE_ORIGIN + curPath;
+    if (urlPill) urlPill.textContent = full;
+    if (ext) ext.href = full;
+    const isLogin = loc.pathname === '/login' || loc.pathname.startsWith('/login');
+    const isAdmin = loc.pathname.startsWith('/admin');
+    const isApp = loc.pathname.startsWith('/app');
+    if (notice) notice.style.display = isLogin ? 'flex' : 'none';
+    if (noticeTxt) noticeTxt.textContent = '目前為登入頁：若展示實機首頁可用手機點「沙盒登入」，展示實測後台請先於此電腦登入管理員';
+    if (stTxt) stTxt.textContent = isLogin ? '登入 / 沙盒入口' : (isAdmin ? '實測後台連線中' : '同源實機連線中');
+    if (swHome) swHome.classList.toggle('active', isApp || (!isLogin && !isAdmin));
+    if (swAdmin) swAdmin.classList.toggle('active', isAdmin);
+    try {
+      if (win && !win.__deckPopBound) {
+        win.__deckPopBound = true;
+        win.addEventListener('popstate', syncLivePortalBanner);
+        win.addEventListener('hashchange', syncLivePortalBanner);
+      }
+    } catch (_) {}
+  } catch (_) {
+    if (lastLpSyncKey === '__cross_origin__') return;
+    lastLpSyncKey = '__cross_origin__';
+    if (notice) notice.style.display = 'flex';
+    if (noticeTxt) noticeTxt.textContent = '非同源模式（如 file:// 開啟）：請於雲端網域 /deck/ 開啟以啟用同源 iframe 遙控操作。';
+    if (stTxt) stTxt.textContent = '跨來源預覽';
+  }
+}
+
+function openLivePortalModal(target = 'home', overridePath = '') {
+  const cleanTarget = target === 'admin' ? 'admin' : 'home';
+  const path = overridePath || PORTAL_PATHS[target] || '/app/home';
+  const fullUrl = REMOTE_ORIGIN + path;
+  const existingIframe = document.getElementById('live-portal-iframe');
+  if (activeModalKind === 'live_portal' && document.getElementById('modal').classList.contains('open') && existingIframe) {
+    lastLpSyncKey = '';
+    existingIframe.src = fullUrl;
+    const pill = document.getElementById('lp-url-pill');
+    const ext = document.getElementById('lp-ext-link');
+    const notice = document.getElementById('lp-login-notice');
+    if (pill) pill.textContent = fullUrl;
+    if (ext) ext.href = fullUrl;
+    if (notice) notice.style.display = path.startsWith('/login') ? 'flex' : 'none';
+    document.getElementById('lp-sw-home')?.classList.toggle('active', !path.startsWith('/admin') && !path.startsWith('/login'));
+    document.getElementById('lp-sw-admin')?.classList.toggle('active', path.startsWith('/admin'));
+    startLivePortalSync();
+  } else {
+    openModal(`
+      <div class="lp-toolbar">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(77,235,169,.14);border:1px solid rgba(77,235,169,.42);color:var(--emerald);font-size:12.5px;font-weight:900;white-space:nowrap;">
+            <span class="dot-live" style="width:7px;height:7px;"></span><span id="lp-status-txt">同源實機連線中</span>
+          </span>
+          <span id="lp-url-pill" class="lp-url-pill">${fullUrl}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button type="button" class="chip ${!path.startsWith('/admin') && !path.startsWith('/login') ? 'active' : ''}" id="lp-sw-home" style="padding:5px 12px;font-size:13px;" onclick="openLivePortalModal('home')">實機首頁</button>
+          <button type="button" class="chip ${path.startsWith('/admin') ? 'active' : ''}" id="lp-sw-admin" style="padding:5px 12px;font-size:13px;" onclick="openLivePortalModal('admin')">實測後台</button>
+          <button type="button" class="dock-btn" onclick="reloadLivePortal()">${JS_ICO_RELOAD}<span>重新整理</span></button>
+          <a id="lp-ext-link" href="${fullUrl}" target="_blank" rel="noopener" class="dock-btn" style="text-decoration:none;">${JS_ICO_EXT}<span>另開新分頁</span></a>
+          <button type="button" class="dock-btn" style="border-color:rgba(251,113,133,.5);color:#FDA4AF;" onclick="closeModal()">${JS_ICO_CLOSE}<span>關閉 (ESC)</span></button>
+        </div>
+      </div>
+      <div id="lp-login-notice" class="lp-notice">
+        <span id="lp-login-notice-txt">目前為登入頁：若展示實機首頁可用手機點「沙盒登入」，展示實測後台請先於此電腦登入管理員</span>
+      </div>
+      <iframe id="live-portal-iframe" src="${fullUrl}" onload="syncLivePortalBanner()" style="flex:1;width:100%;height:100%;border:0;background:#F7F9FA;"></iframe>
+    `, 'live_portal');
+    startLivePortalSync();
+  }
+  if (!applyingRemote && roomCode) {
+    pushHostCommand({ actionType: 'live_portal', actionPayload: { target: cleanTarget, path } });
+  }
+}
+
+function reloadLivePortal() {
+  const iframe = document.getElementById('live-portal-iframe');
+  if (!iframe) return;
+  lastLpSyncKey = '';
+  try { iframe.contentWindow.location.reload(); } catch (_) { iframe.src = iframe.src; }
+}
+
+function handleLiveCtrl(p) {
+  let iframe = document.getElementById('live-portal-iframe');
+  if (!iframe) {
+    openLivePortalModal(p.target || 'home');
+    setTimeout(() => handleLiveCtrl(p), 450);
+    return;
+  }
+  try {
+    const win = iframe.contentWindow;
+    const doc = iframe.contentDocument || (win && win.document);
+    if (!win || !doc) return;
+    const cmd = p.cmd || '';
+    if (cmd === 'scroll') {
+      const dy = Number(p.delta) || 400;
+      win.scrollBy({ top: dy, behavior: 'smooth' });
+      if (doc.scrollingElement) doc.scrollingElement.scrollBy({ top: dy, behavior: 'smooth' });
+      const scroller = Array.from(doc.querySelectorAll('main, .app-shell, .page-wrap, div')).find(el => {
+        const st = win.getComputedStyle(el);
+        return (st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 12;
+      });
+      if (scroller) scroller.scrollBy({ top: dy, behavior: 'smooth' });
+    } else if (cmd === 'top') {
+      win.scrollTo({ top: 0, behavior: 'smooth' });
+      if (doc.scrollingElement) doc.scrollingElement.scrollTo({ top: 0, behavior: 'smooth' });
+      doc.querySelectorAll('main, .app-shell, .page-wrap, div').forEach(el => {
+        if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    } else if (cmd === 'reload') {
+      win.location.reload();
+    } else if (cmd === 'nav' && typeof p.path === 'string') {
+      const link = doc.querySelector(`a[href="${p.path}"], a[href^="${p.path}?"]`);
+      if (link) {
+        link.click();
+        setTimeout(syncLivePortalBanner, 250);
+      } else {
+        iframe.src = REMOTE_ORIGIN + p.path;
+      }
+    } else if (cmd === 'click_text' && typeof p.match === 'string') {
+      const els = Array.from(doc.querySelectorAll('button, a, [role="tab"]'));
+      const targetEl = els.find(el => el.offsetParent !== null && (el.textContent || '').includes(p.match))
+        || els.find(el => (el.textContent || '').includes(p.match));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.click();
+        setTimeout(syncLivePortalBanner, 250);
+      }
+    } else if (cmd === 'demo_login') {
+      const loginBtn = doc.querySelector('.stitch-google-card')
+        || Array.from(doc.querySelectorAll('button, a')).find(el => (el.textContent || '').includes('一鍵展示體驗'));
+      if (loginBtn) {
+        loginBtn.click();
+        setTimeout(syncLivePortalBanner, 700);
+        setTimeout(syncLivePortalBanner, 1500);
+      } else if (win.location && !win.location.pathname.startsWith('/app/')) {
+        iframe.src = REMOTE_ORIGIN + '/login';
+      }
+    }
+  } catch (_) {}
 }
 
 function openQrModal() {
@@ -3103,7 +3406,12 @@ function openPacketModal() {
 }
 
 function toggleNotes() { document.getElementById('notes-drawer').classList.toggle('open'); }
-function toggleDock() { document.getElementById('dock').classList.toggle('dock-hidden'); }
+function toggleDock() {
+  const dock = document.getElementById('dock');
+  if (!dock) return;
+  const hiddenNow = dock.classList.toggle('dock-hidden');
+  if (hiddenNow) closeDockQaMenu();
+}
 function toggleFullscreen() {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   else document.exitFullscreen().catch(() => {});
@@ -3199,6 +3507,10 @@ function applyRemoteState(data) {
         else if (typeof p.mode === 'string') setS10Mode(p.mode);
         if (typeof p.node === 'string') selectS10Node(p.node);
       });
+    } else if (act === 'live_portal') {
+      openLivePortalModal(p.target || 'home', p.path || '');
+    } else if (act === 'live_ctrl') {
+      handleLiveCtrl(p);
     }
   } finally {
     applyingRemote = false;
@@ -3417,7 +3729,7 @@ function toggleAutoLoop() {
   const txt = document.getElementById('auto-loop-txt');
   if (btn) btn.classList.toggle('loop-on', autoLoopEnabled);
   if (ico) ico.innerHTML = autoLoopEnabled ? JS_ICO_LOOP : JS_ICO_PAUSE;
-  if (txt) txt.textContent = autoLoopEnabled ? '自動循環：開 (A)' : '自動循環：關 (A)';
+  if (txt) txt.textContent = autoLoopEnabled ? '循環：開 (A)' : '循環：關 (A)';
   if (autoLoopEnabled) scheduleSlideLoop(700);
   else {
     if (autoLoopTimer) { clearTimeout(autoLoopTimer); autoLoopTimer = null; }
@@ -3449,6 +3761,7 @@ window.addEventListener('focus', immediateSync);
     slides.forEach((s, i) => s.classList.toggle('active', i === idx));
     cur = idx;
     dotsWrap.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === cur));
+    updateDockQaState();
     updateProgress();
     updateNotes();
   }
@@ -3458,6 +3771,8 @@ window.addEventListener('focus', immediateSync);
 
 // Keyboard Controls
 window.addEventListener('keydown', e => {
+  const qaMenu = document.getElementById('dock-qa-menu');
+  if (qaMenu && !qaMenu.hidden && e.key === 'Escape') { closeDockQaMenu(); return; }
   if (document.getElementById('modal').classList.contains('open') && e.key === 'Escape') { closeModal(); return; }
   if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); nextSlide(); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prevSlide(); }
