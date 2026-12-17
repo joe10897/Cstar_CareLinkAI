@@ -934,6 +934,9 @@ input {
   left: 0;
   right: 0;
   z-index: 32;
+  max-height: 55vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: rgba(6, 18, 24, 0.96);
   border: 1px solid rgba(251, 191, 36, 0.46);
   border-radius: 16px;
@@ -1260,6 +1263,16 @@ input {
   .qa-toggle-btn { height: 32px; font-size: 11px; padding: 0 7px; border-radius: 8px; }
   .nav-btn { height: 46px; font-size: 15px; }
 }
+
+/* Short screen comfort (375x667) */
+@media (max-height: 700px) {
+  .teleprompter-card { padding: 10px 12px; gap: 7px; }
+  .tp-cue-box { padding: 6px 9px; }
+  .tp-kw-chip { font-size: 11px; padding: 2px 7px; }
+  .tp-keywords { gap: 4px; margin-top: 3px; }
+  .actions-dock { padding: 6px 8px; gap: 5px; }
+  .act-btn { min-height: 32px; padding: 4px 6px; }
+}
 </style>
 </head>
 <body>
@@ -1548,6 +1561,12 @@ const SLIDES = [
     title: "Slide 10｜Q&A：AI 疼痛分析模型與端雲分工",
     script: "目前實機採端雲協同：瀏覽器端負責影像壓縮、對位引導與 0ms 48 點無尺度幾何重算（並預置 WebGPU/WASM + IndexedDB ONNX 框架）；雲端由 Workers AI Llama 4 Scout 執行無偏見品質閘門與視覺評估，並以 Mistral Small 3.1 自動備援。",
     cue: "可切換「目前雲端實機」與「下階段端側 ONNX 混合架構」。"
+  },
+  {
+    t: "Q&A 04｜30 秒",
+    title: "Slide 11｜Q&A：會否取代獸醫 ×《獸醫師法》紅線",
+    script: "我不認為 App 應該取代獸醫，也不認為它需要讓飼主每天做健康檢查。\n但它應該能在需要就醫時，快速整理出有用的資訊。\n例如魚丸今天出現異常，飼主不必臨時翻找幾個月前的照片、聊天紀錄、藥袋和檢查報告，App 把平常零散的資訊整理成獸醫能理解、能使用的資料。\n\n【明確邊界（三個不做）】\n我們在產品設計與介面文案上嚴格守住三條紅線：不給予疾病確診、不給用藥劑量建議、不開立處方。\n\n【正確法律定位】\nPetPulse AI 定位是『居家健康紀錄整理＋科學文獻量化參考＋就醫分流導引』。我們呈現的是依據蒙特婁大學 FGS 文獻（滿分 10 分，達 4 分以上為建議諮詢參考門檻）的客觀幾何緊繃指標與飲水、血檢趨勢整合。當分數偏高或飲水驟降時，系統僅提示『建議盡快預約門診由獸醫師評估』，並產出 48 小時唯讀摘要包讓執業獸醫大幅縮短問診前的資訊收集時間。",
+    cue: "Keywords：不取代獸醫、魚丸就醫整理、不確診/不給劑量/不開處方、FGS ≥4分門檻、48H 唯讀摘要包"
   }
 ];
 
@@ -1582,7 +1601,8 @@ let localSlideMemory = {
   s9Factor: 'breed',
   s9Sim: 'passport',
   s10Split: 'live',
-  s10Node: ''
+  s10Node: '',
+  s11Focus: 'vet'
 };
 
 // Command queue for sequential reliable POSTs without dropping rapid taps
@@ -1702,7 +1722,7 @@ function renderQaToggleAndDrawer() {
     lbl.textContent = isQa ? 'Q&A · P' + (currentSlide + 1) : 'Q&A';
   }
   if (drawer) {
-    let html = '<div class="qa-drawer-head"><span>評審 Q&amp;A 附錄頁</span><span>P.8 – P.10</span></div>';
+    let html = '<div class="qa-drawer-head"><span>評審 Q&amp;A 附錄頁</span><span>P.8 – P.' + SLIDES.length + '</span></div>';
     for (let i = 7; i < SLIDES.length; i++) {
       const s = SLIDES[i];
       const fullTitle = s.title.replace(/^Slide \d+｜Q&A：/, '');
@@ -1825,6 +1845,8 @@ function syncLocalActionMemory(actionType, payload) {
   } else if (actionType === 's10_mode') {
     if (['live', 'next'].includes(payload.split)) localSlideMemory.s10Split = payload.split;
     if (typeof payload.node === 'string') localSlideMemory.s10Node = payload.node;
+  } else if (actionType === 's11_focus') {
+    if (['vet', 'redline', 'legal'].includes(payload.focus)) localSlideMemory.s11Focus = payload.focus;
   } else if (actionType === 'live_portal') {
     activeLiveTarget = payload.target === 'admin' ? 'admin' : 'home';
   } else if (actionType === 'close_modal') {
@@ -1842,7 +1864,8 @@ function resetLocalSlideMemory() {
     s9Factor: 'breed',
     s9Sim: 'passport',
     s10Split: 'live',
-    s10Node: ''
+    s10Node: '',
+    s11Focus: 'vet'
   };
 }
 
@@ -1908,6 +1931,15 @@ const ACTION_GROUPS = {
       { label: '端側 ONNX 規劃', type: 's10_mode', payload: { split: 'next' }, icon: 'layers', tone: 'cyan', isActive: () => localSlideMemory.s10Split === 'next' },
       { label: '聚焦閘門節點', type: 's10_mode', payload: { node: 'gate' }, icon: 'radar', isActive: () => localSlideMemory.s10Node === 'gate' },
       { label: '聚焦模型備援', type: 's10_mode', payload: { node: 'cloud' }, icon: 'db', tone: 'amber', isActive: () => localSlideMemory.s10Node === 'cloud' }
+    ]
+  },
+  10: {
+    cols: 2,
+    items: [
+      { label: '會否取代獸醫（魚丸）', type: 's11_focus', payload: { focus: 'vet' }, icon: 'fileCheck', tone: 'emerald', isActive: () => localSlideMemory.s11Focus === 'vet' },
+      { label: '三個不做（紅線）', type: 's11_focus', payload: { focus: 'redline' }, icon: 'alert', tone: 'amber', isActive: () => localSlideMemory.s11Focus === 'redline' },
+      { label: '法律定位（FGS ≥4）', type: 's11_focus', payload: { focus: 'legal' }, icon: 'shield', tone: 'cyan', isActive: () => localSlideMemory.s11Focus === 'legal' },
+      { label: '預覽 48H 摘要包', type: 's5_demo', payload: { op: 'packet' }, icon: 'layers', extraClass: 'primary', isActive: () => activeActionType === 's5_demo' && activeActionPayload?.op === 'packet' }
     ]
   }
 };
@@ -1998,6 +2030,7 @@ function renderContextualActions() {
     localSlideMemory.s9Sim,
     localSlideMemory.s10Split,
     localSlideMemory.s10Node,
+    localSlideMemory.s11Focus,
     activeLiveTarget || ''
   ].join('|');
   const key = currentSlide + '|' + activeActionType + '|' + payloadKey + '|' + memKey;

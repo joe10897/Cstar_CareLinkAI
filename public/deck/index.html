@@ -46,7 +46,7 @@ html, body {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1;
 }
 #stage {
-  width: 1920px; height: 1080px; position: relative; transform-origin: center center;
+  width: 1920px; height: 1080px; flex-shrink: 0; position: relative; transform-origin: center center;
   background: linear-gradient(135deg, rgba(5, 13, 16, 0.98) 0%, rgba(7, 22, 28, 0.96) 52%, rgba(3, 10, 14, 0.99) 100%);
   border: 1px solid rgba(77, 235, 169, 0.16);
   box-shadow: 0 40px 120px rgba(0, 0, 0, 0.85);
@@ -67,7 +67,7 @@ html, body {
   background: rgba(255, 255, 255, 0.06);
 }
 #top-progress-fill {
-  height: 100%; width: 10%;
+  height: 100%; width: 9.09%;
   background: linear-gradient(90deg, var(--emerald), var(--cyan), #A7F3D0);
   box-shadow: 0 0 18px rgba(77, 235, 169, 0.85);
   transition: width 0.52s cubic-bezier(0.16, 1, 0.3, 1);
@@ -765,6 +765,46 @@ input[type=range]#user-slider::-moz-range-thumb {
   background: linear-gradient(180deg, var(--emerald), var(--cyan));
   box-shadow: 0 0 10px rgba(77,235,169,.6);
 }
+.s11-panel {
+  padding: 20px 24px; border-radius: 20px; cursor: pointer;
+  border: 1.5px solid rgba(77,235,169,.24);
+  transition: all 0.26s cubic-bezier(0.22,1,0.36,1);
+}
+.s11-panel.dim { opacity: 0.76; }
+.s11-panel.active {
+  opacity: 1; border-color: var(--emerald);
+  background: rgba(77,235,169,.10);
+  box-shadow: 0 18px 46px rgba(0,0,0,.5), 0 0 28px rgba(77,235,169,.22);
+}
+.s11-panel.p-redline { border-color: rgba(251,113,133,.34); }
+.s11-panel.p-redline.active {
+  border-color: var(--amber);
+  background: linear-gradient(135deg, rgba(251,113,133,.11), rgba(251,191,36,.09));
+  box-shadow: 0 18px 46px rgba(0,0,0,.5), 0 0 28px rgba(251,191,36,.22);
+}
+.s11-panel.p-legal { border-color: rgba(34,211,238,.28); }
+.s11-panel.p-legal.active {
+  border-color: var(--cyan);
+  background: rgba(34,211,238,.10);
+  box-shadow: 0 18px 46px rgba(0,0,0,.5), 0 0 28px rgba(34,211,238,.22);
+}
+.s11-contrast-box {
+  padding: 15px 18px; border-radius: 15px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.s11-redline-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px;
+}
+.s11-redline-pill {
+  padding: 13px 14px; border-radius: 14px;
+  background: rgba(251,113,133,.10); border: 1.5px solid rgba(251,113,133,.42);
+  display: flex; flex-direction: column; gap: 5px;
+}
+.s11-legal-item {
+  padding: 13px 16px; border-radius: 14px;
+  background: rgba(4,12,16,.84); border: 1px solid rgba(77,235,169,.22);
+  font-size: 16.5px; line-height: 1.52; color: #E2E8F0;
+}
 .dock-btn {
   display: inline-flex; align-items: center; gap: 4px;
   cursor: pointer; border: 1px solid rgba(148,163,184,.3); background: rgba(255,255,255,.06);
@@ -958,7 +998,9 @@ input[type=range]#user-slider::-moz-range-thumb {
   .s2-bar-cat { width: 100% !important; background: linear-gradient(90deg, #4DEBA9, #22D3EE) !important; }
   .s2-bar-dog { width: 83.8% !important; background: linear-gradient(90deg, #475569, #64748B) !important; }
   .s1-hero-img, .s2-bg-bleed img, .s7-bg-bleed img { animation: none !important; transform: none !important; }
+  .s11-panel.dim { opacity: 1 !important; }
 }
+body.export-clean .s11-panel.dim { opacity: 1 !important; }
 body.export-clean #dock,
 body.export-clean #dock-reveal-btn,
 body.export-clean #notes-drawer,
@@ -1936,6 +1978,124 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
       </div>
     </section>
 
+    <!-- ==================== SLIDE 11 (Q&A APPENDIX 04) ==================== -->
+    <section class="slide" data-slide="10">
+      <div class="eyebrow anim-left" style="--d:50ms"><span class="qa-badge"><svg class="ui-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg><span>Q&amp;A 附錄 04</span></span><span>VETERINARY ROLE &amp; REGULATORY COMPLIANCE BOUNDARY</span></div>
+      <h1 class="slide-h1 anim-left" style="--d:105ms">定位與法規邊界：<span class="hi">不取代獸醫 · 秒級整理</span> × <span class="hi-cyan">嚴守《獸醫師法》三條紅線</span></h1>
+
+      <div class="qa-tab-row anim" style="--d:145ms;margin-top:12px;">
+        <button type="button" class="qa-tab active" id="s11-tab-vet" onclick="setS11Focus('vet')"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg><span>會否取代獸醫｜魚丸案例</span></button>
+        <button type="button" class="qa-tab t-amber" id="s11-tab-redline" onclick="setS11Focus('redline')"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>三個不做｜法規紅線</span></button>
+        <button type="button" class="qa-tab t-cyan" id="s11-tab-legal" onclick="setS11Focus('legal')"><svg class="ui-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg><span>法律定位｜48H 摘要包</span></button>
+      </div>
+
+      <div class="qa-grid" style="grid-template-columns:1.02fr 0.98fr;margin-top:14px;">
+        <div class="glass-card qa-col s11-panel active anim-left" id="s11-panel-vet" style="--d:200ms;justify-content:space-between;" onclick="setS11Focus('vet')">
+          <div>
+            <div style="font-size:14.5px;color:var(--emerald);font-weight:800;letter-spacing:.04em;">CLINICAL COMPANION WORKFLOW • 魚丸（Fishball）就醫前資訊整理</div>
+            <h2 style="font-size:26px;font-weight:900;color:#FFF;margin-top:4px;line-height:1.3;">App 不取代獸醫，也不需每天健檢<br><span style="color:var(--emerald);">真正價值在「需要就醫時秒級整理可用資訊」</span></h2>
+          </div>
+
+          <div class="s11-contrast-box" style="background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.32);border-left:5px solid var(--rose);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <strong style="font-size:20px;color:#FDA4AF;display:inline-flex;align-items:center;gap:7px;"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>未整理前｜魚丸突然異常時的飼主痛點</span></strong>
+              <span style="font-size:12.5px;font-weight:800;color:#FDA4AF;padding:2px 9px;border-radius:999px;background:rgba(251,113,133,.16);">散落斷鏈</span>
+            </div>
+            <div style="font-size:17px;color:#E2E8F0;line-height:1.54;">
+              例如「魚丸」今天出現異常，飼主往往急診前手忙腳亂翻找 <strong>幾個月前的手機照片、LINE 聊天紀錄、不同醫院藥袋與紙本檢查報告</strong>，進診間後難以完整且精準地轉述病程。
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 14px;border-radius:999px;background:rgba(77,235,169,.12);border:1px solid rgba(77,235,169,.32);color:var(--emerald);font-size:15px;font-weight:900;align-self:center;">
+            <span>PetPulse AI 平常低摩擦記錄</span>
+            <span style="display:inline-flex;"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+            <span>就醫瞬間聚合成獸醫能理解的結構化病歷</span>
+          </div>
+
+          <div class="s11-contrast-box" style="background:rgba(77,235,169,.09);border:1px solid rgba(77,235,169,.34);border-left:5px solid var(--emerald);flex:1;justify-content:center;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <strong style="font-size:21px;color:var(--emerald);display:inline-flex;align-items:center;gap:7px;"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4DEBA9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg><span>PetPulse AI 整理後｜執業獸醫立即可用資料</span></strong>
+              <span style="font-size:12.5px;font-weight:800;color:var(--emerald);padding:2px 9px;border-radius:999px;background:rgba(77,235,169,.16);">48H 唯讀摘要包</span>
+            </div>
+            <div style="font-size:18px;color:#E2E8F0;line-height:1.58;">
+              把平常零散的紀錄自動聚合成 <strong>時間軸 ＋ 趨勢曲線 ＋ 免登入 48 小時唯讀摘要包</strong>，讓獸醫進診間 30 秒掌握脈絡、專注觸診與處置：
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              <div style="padding:10px 12px;border-radius:11px;background:rgba(4,12,16,.78);border:1px solid rgba(77,235,169,.24);">
+                <div style="font-size:12.5px;font-weight:900;color:var(--emerald);">TIMELINE</div>
+                <div style="font-size:15px;font-weight:800;color:#FFF;margin-top:2px;">飲食／飲水曲線</div>
+              </div>
+              <div style="padding:10px 12px;border-radius:11px;background:rgba(4,12,16,.78);border:1px solid rgba(34,211,238,.24);">
+                <div style="font-size:12.5px;font-weight:900;color:var(--cyan);">FGS 48 PTS</div>
+                <div style="font-size:15px;font-weight:800;color:#FFF;margin-top:2px;">臉部緊繃客觀指標</div>
+              </div>
+              <div style="padding:10px 12px;border-radius:11px;background:rgba(4,12,16,.78);border:1px solid rgba(251,191,36,.24);">
+                <div style="font-size:12.5px;font-weight:900;color:var(--amber);">LAB OCR</div>
+                <div style="font-size:15px;font-weight:800;color:#FFF;margin-top:2px;">跨院人工覆核血檢</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:4px;">
+            <span style="font-size:15px;color:var(--muted);font-weight:700;">免裝 App · 產出後 48 小時自動失效 · 僅供診間快速參閱</span>
+            <button type="button" class="chip active" id="s11-pkt-btn" style="padding:8px 16px;font-size:16px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;" onclick="event.stopPropagation();openPacketModal();"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span>預覽 48H 獸醫摘要包</span></button>
+          </div>
+        </div>
+
+        <div class="qa-col anim-right" style="--d:240ms;justify-content:space-between;gap:16px;">
+          <div class="glass-card s11-panel p-redline" id="s11-panel-redline" onclick="setS11Focus('redline')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-size:14px;color:var(--amber);font-weight:800;letter-spacing:.04em;">REGULATORY RED LINES • SYSTEM PROMPT &amp; UI COPY HARDENED</div>
+                <h2 style="font-size:25px;font-weight:900;color:#FFF;margin-top:2px;">明確邊界：嚴守三條法規紅線（三個不做）</h2>
+              </div>
+              <span style="padding:4px 12px;border-radius:999px;background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.45);color:#FDA4AF;font-size:13px;font-weight:900;white-space:nowrap;">《獸醫師法》合規</span>
+            </div>
+            <div style="font-size:16px;color:#CBD5E1;margin-top:8px;">在 AI 推論提示詞與全介面文案層硬性鎖死以下三項醫療專屬禁區，絕不越線：</div>
+            <div class="s11-redline-grid">
+              <div class="s11-redline-pill">
+                <span style="font-size:13px;font-weight:900;color:var(--amber);">RED LINE 01</span>
+                <strong style="font-size:20px;color:#FFF;">不給予疾病確診</strong>
+                <span style="font-size:14.5px;color:#CBD5E1;line-height:1.4;">絕不判定病名或輸出確診結論</span>
+              </div>
+              <div class="s11-redline-pill">
+                <span style="font-size:13px;font-weight:900;color:var(--amber);">RED LINE 02</span>
+                <strong style="font-size:20px;color:#FFF;">不給用藥劑量建議</strong>
+                <span style="font-size:14.5px;color:#CBD5E1;line-height:1.4;">絕不計算藥物劑量或給調藥指示</span>
+              </div>
+              <div class="s11-redline-pill">
+                <span style="font-size:13px;font-weight:900;color:var(--amber);">RED LINE 03</span>
+                <strong style="font-size:20px;color:#FFF;">不開立處方</strong>
+                <span style="font-size:14.5px;color:#CBD5E1;line-height:1.4;">絕不開立處方或替代臨床治療</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card s11-panel p-legal" id="s11-panel-legal" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;" onclick="setS11Focus('legal')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-size:14px;color:var(--cyan);font-weight:800;letter-spacing:.04em;">LEGAL POSITIONING • STRUCTURED HOME TRIAGE</div>
+                <h2 style="font-size:25px;font-weight:900;color:#FFF;margin-top:2px;">正確法律定位：<span style="color:var(--emerald);">紀錄整理</span> ＋ <span style="color:var(--cyan);">文獻量化</span> ＋ <span style="color:var(--amber);">就醫分流</span></h2>
+              </div>
+              <span style="padding:4px 12px;border-radius:999px;background:rgba(34,211,238,.16);border:1px solid rgba(34,211,238,.42);color:var(--cyan);font-size:13px;font-weight:900;white-space:nowrap;">NON-DIAGNOSTIC</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:11px;margin-top:10px;flex:1;justify-content:center;">
+              <div class="s11-legal-item" style="border-left:4px solid var(--cyan);">
+                <strong style="color:var(--cyan);">01｜科學文獻客觀量化（非醫療診斷）：</strong>依據蒙特婁大學 <strong>FGS 文獻（滿分 10 分，達 4 分以上為建議諮詢參考門檻）</strong>呈現客觀幾何緊繃指標，並整合每日飲水量與跨院血檢趨勢。
+              </div>
+              <div class="s11-legal-item" style="border-left:4px solid var(--amber);">
+                <strong style="color:var(--amber);">02｜標準化就醫分流導引話術：</strong>當評估分數偏高或飲水量驟降時，系統僅提示 <strong style="color:#FFF;">「建議盡快預約門診由獸醫師評估」</strong>，把診療決定權完整保留給執業獸醫師。
+              </div>
+              <div class="s11-legal-item" style="border-left:4px solid var(--emerald);">
+                <strong style="color:var(--emerald);">03｜醫病雙贏之診前資訊賦能：</strong>自動產出 <strong>48 小時唯讀摘要包</strong>，讓獸醫看診時不需從零拼湊片段照片與口述，大幅縮短問診前的資訊收集時間。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </div>
 </div>
 
@@ -1952,6 +2112,7 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
       <button type="button" class="dock-qa-item" data-slide-idx="7" onclick="goSlide(7);closeDockQaMenu();"><span class="qa-tag">P.8 · Q&amp;A 01</span><span>Slide 8｜Q&amp;A 01：營運模式、行銷策略與獲利試算</span></button>
       <button type="button" class="dock-qa-item" data-slide-idx="8" onclick="goSlide(8);closeDockQaMenu();"><span class="qa-tag">P.9 · Q&amp;A 02</span><span>Slide 9｜Q&amp;A 02：品種／情緒／疼痛準確度防線</span></button>
       <button type="button" class="dock-qa-item" data-slide-idx="9" onclick="goSlide(9);closeDockQaMenu();"><span class="qa-tag">P.10 · Q&amp;A 03</span><span>Slide 10｜Q&amp;A 03：AI 疼痛分析模型與端雲分工</span></button>
+      <button type="button" class="dock-qa-item" data-slide-idx="10" onclick="goSlide(10);closeDockQaMenu();"><span class="qa-tag">P.11 · Q&amp;A 04</span><span>Slide 11｜Q&amp;A 04：會否取代獸醫 ×《獸醫師法》紅線</span></button>
     </div>
   </div>
   <button class="dock-btn" onclick="nextSlide()"><span>下一頁</span><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
@@ -1995,7 +2156,7 @@ body.export-clean .slide.active .s2-bar-dog { width: 83.8% !important; }
 
 <script>
 const LANDMARKS = [{"id": 1, "reg": "ear", "x": 0.23, "y": 0.3, "px": 0.208, "py": 0.3144}, {"id": 2, "reg": "ear", "x": 0.18, "y": 0.2, "px": 0.136, "py": 0.2336}, {"id": 3, "reg": "ear", "x": 0.17, "y": 0.1, "px": 0.1095, "py": 0.1576}, {"id": 4, "reg": "ear", "x": 0.25, "y": 0.16, "px": 0.2225, "py": 0.1888}, {"id": 5, "reg": "ear", "x": 0.33, "y": 0.24, "px": 0.33, "py": 0.2496}, {"id": 6, "reg": "ear", "x": 0.67, "y": 0.24, "px": 0.67, "py": 0.2496}, {"id": 7, "reg": "ear", "x": 0.75, "y": 0.16, "px": 0.7775, "py": 0.1888}, {"id": 8, "reg": "ear", "x": 0.83, "y": 0.1, "px": 0.8905, "py": 0.1576}, {"id": 9, "reg": "ear", "x": 0.82, "y": 0.2, "px": 0.864, "py": 0.2336}, {"id": 10, "reg": "ear", "x": 0.77, "y": 0.3, "px": 0.792, "py": 0.3144}, {"id": 11, "reg": "eye", "x": 0.29, "y": 0.44, "px": 0.29, "py": 0.4478}, {"id": 12, "reg": "eye", "x": 0.32, "y": 0.405, "px": 0.32, "py": 0.4308}, {"id": 13, "reg": "eye", "x": 0.355, "y": 0.398, "px": 0.355, "py": 0.4238}, {"id": 14, "reg": "eye", "x": 0.39, "y": 0.412, "px": 0.39, "py": 0.4342}, {"id": 15, "reg": "eye", "x": 0.415, "y": 0.45, "px": 0.415, "py": 0.4578}, {"id": 16, "reg": "eye", "x": 0.39, "y": 0.478, "px": 0.39, "py": 0.475}, {"id": 17, "reg": "eye", "x": 0.355, "y": 0.486, "px": 0.355, "py": 0.4794}, {"id": 18, "reg": "eye", "x": 0.32, "y": 0.474, "px": 0.32, "py": 0.471}, {"id": 19, "reg": "eye", "x": 0.585, "y": 0.45, "px": 0.585, "py": 0.4578}, {"id": 20, "reg": "eye", "x": 0.61, "y": 0.412, "px": 0.61, "py": 0.4334}, {"id": 21, "reg": "eye", "x": 0.645, "y": 0.398, "px": 0.645, "py": 0.4228}, {"id": 22, "reg": "eye", "x": 0.68, "y": 0.405, "px": 0.68, "py": 0.4298}, {"id": 23, "reg": "eye", "x": 0.71, "y": 0.44, "px": 0.71, "py": 0.4478}, {"id": 24, "reg": "eye", "x": 0.68, "y": 0.474, "px": 0.68, "py": 0.4716}, {"id": 25, "reg": "eye", "x": 0.645, "y": 0.486, "px": 0.645, "py": 0.4802}, {"id": 26, "reg": "eye", "x": 0.61, "y": 0.478, "px": 0.61, "py": 0.4756}, {"id": 27, "reg": "muzzle", "x": 0.5, "y": 0.44, "px": 0.5, "py": 0.4478}, {"id": 28, "reg": "muzzle", "x": 0.5, "y": 0.51, "px": 0.5, "py": 0.523}, {"id": 29, "reg": "muzzle", "x": 0.465, "y": 0.555, "px": 0.465, "py": 0.5732}, {"id": 30, "reg": "muzzle", "x": 0.472, "y": 0.585, "px": 0.472, "py": 0.6058}, {"id": 31, "reg": "muzzle", "x": 0.5, "y": 0.595, "px": 0.5, "py": 0.6184}, {"id": 32, "reg": "muzzle", "x": 0.528, "y": 0.585, "px": 0.528, "py": 0.6058}, {"id": 33, "reg": "muzzle", "x": 0.535, "y": 0.555, "px": 0.535, "py": 0.5732}, {"id": 34, "reg": "muzzle", "x": 0.5, "y": 0.625, "px": 0.5, "py": 0.6458}, {"id": 35, "reg": "muzzle", "x": 0.43, "y": 0.655, "px": 0.4156, "py": 0.6706}, {"id": 36, "reg": "muzzle", "x": 0.5, "y": 0.648, "px": 0.5, "py": 0.6662}, {"id": 37, "reg": "muzzle", "x": 0.57, "y": 0.655, "px": 0.5844, "py": 0.6706}, {"id": 38, "reg": "muzzle", "x": 0.5, "y": 0.725, "px": 0.5, "py": 0.7354}, {"id": 39, "reg": "whiskers", "x": 0.27, "y": 0.56, "px": 0.252, "py": 0.56}, {"id": 40, "reg": "whiskers", "x": 0.35, "y": 0.615, "px": 0.3176, "py": 0.6078}, {"id": 41, "reg": "whiskers", "x": 0.39, "y": 0.66, "px": 0.3648, "py": 0.6474}, {"id": 42, "reg": "whiskers", "x": 0.445, "y": 0.635, "px": 0.4342, "py": 0.635}, {"id": 43, "reg": "whiskers", "x": 0.37, "y": 0.7, "px": 0.37, "py": 0.7}, {"id": 44, "reg": "whiskers", "x": 0.63, "y": 0.7, "px": 0.63, "py": 0.7}, {"id": 45, "reg": "whiskers", "x": 0.555, "y": 0.635, "px": 0.5658, "py": 0.635}, {"id": 46, "reg": "whiskers", "x": 0.61, "y": 0.66, "px": 0.6352, "py": 0.6474}, {"id": 47, "reg": "whiskers", "x": 0.65, "y": 0.615, "px": 0.6824, "py": 0.6078}, {"id": 48, "reg": "whiskers", "x": 0.73, "y": 0.56, "px": 0.748, "py": 0.56}];
-const NOTES = [{"t": "12 秒", "title": "Slide 1｜開場＋團隊", "script": "各位評審 老師 同學你們好，我是Simon。\n那我想要開發petpulse AI是因為，台灣在醫療和高齡化這個範疇的微服務以及開發已經很飽和了，但寵物服務在台灣市場也非常大及需要被重視。\n\n我自已作為一個養了大概有10年貓的人，我希望主打臉部分析是原因是因為牠們不會說話，等我們飼主發現牠痛，往往已經太遲。", "cue": "Keywords：資工團隊、自己做上線、寵物也要重視、不會說話"}, {"t": "18 秒", "title": "Slide 2｜市場痛點", "script": "農業部最新數據，全國家貓 174.2 萬隻、首度超越狗勾，高齡腎病等等疾病快速攀升。\n那作為飼主，第一很常會分不清衝急診還是居家觀察；\n\n第二看診後的報告，跨院紙本血檢和報告分散，注意事項講不清。\n跟據這兩個飼養痛點，我把第一批目標群眾，放在付費意願最強的腎貓飼主，再擴展全年齡犬貓。", "cue": "Keywords：174.2 萬、首超家犬、兩大斷鏈、先腎貓後全齡"}, {"t": "18 秒", "title": "Slide 3｜創新技術", "script": "以我經驗，在每個功能開發背後，都需要科學驗證以及臨床可靠性。\n所以在疼痛分析這功能，我依據UdeM FGS 疼痛量表，把臉部拆成 48 個幾何點，然後針對 5 個面部指標，每項通常採0–2標準化評分。", "cue": "Keywords：拒絕黑箱、FGS 48 點、零分基線、飛輪、跟海外不同"}, {"t": "12 秒", "title": "Slide 4｜實機", "script": "在目前的進度，因為我要收集用戶資料，整套服務已部署在 Cloudflare。\n然後也因為要分析初步的付費意願，我有完整的DMP後台來優化日後的定價。\n\n那除了48 點快篩，其他功能我下一頁會帶過一下。評審掃 QR Code 輸入 CSTAR2026，現在就能實測。", "cue": "Keywords：非展示、已上線、四個 AI、掃碼實測"}, {"t": "16 秒", "title": "Slide 5｜閉環＋合規", "script": "呼應剛才有提到的飼主痛點，日常功能有：拍水碗/拍飼料的AI分析，血檢報告OCR記錄，產出看診用的摘要文件。\n\n獸醫師法，只做紀錄整理和就醫分流，絕不診斷、不開處方。", "cue": "Keywords：三秒快記、48H 摘要、不診斷"}, {"t": "22 秒（市場 40% 的主戰場）", "title": "Slide 6｜商業模式", "script": "商業模式是邊緣低算力訂閱制，我目前規劃每月 149 元，每戶變動成本約 22 元，毛利率約 79%，收支平衡點是380戶。\n\n行銷先是腎貓社群以及動物醫院合作，因為這社群飼主每天記錄、付費意願最強。\n站穩後我會再擴大全齡犬貓和到府保姆服務，以及把社交功能整合進去。", "cue": "Keywords：149、急診十分之一、22、79%、382 戶、先社群醫院後擴張"}, {"t": "12 秒", "title": "Slide 7｜發展＋收尾", "script": "目前實機上線，我已經跟據第一階段的20組封測去形合市場需求。\n接下來要同步進行的是獸醫師的意見，以及公開招募。\n讓每一次無聲疼痛都能被即時看見，謝謝評審。", "cue": "Keywords：實測招募中、獸醫審查、端側模型、無聲疼痛被看見"}, {"t": "Q&A 01", "title": "Slide 8｜Q&A：營運模式、行銷策略與獲利試算", "script": "NT$149/月 Pro + 免費紀錄入口，Cloudflare 邊緣變動成本約 22 元、毛利 79%、382 戶損益兩平；行銷以高齡腎貓醫院轉介及免登入 48H 獸醫摘要包自然裂變導流。", "cue": "依評審提問重點切換「營運策略」或「財務試算規模」按鈕。"}, {"t": "Q&A 02", "title": "Slide 9｜Q&A：品種／情緒／疼痛準確度防線", "script": "我們用三道防線提升準確度：第一、註冊強制建立個體特徵護照（記住天生與獸醫核可特徵並記錄動態正常範圍）；第二、零偏見兩級品質閘門（過暗／反光／打哈欠直接拒答不硬猜）；第三、臉部 FGS 結合飲水與血檢三軌交叉驗證。", "cue": "切換「品種／情緒／疼痛」或點「拒答演示」展示不硬猜原則。"}, {"t": "Q&A 03", "title": "Slide 10｜Q&A：AI 疼痛分析模型與端雲分工", "script": "目前實機採端雲協同：瀏覽器端負責影像壓縮、對位引導與 0ms 48 點無尺度幾何重算（並預置 WebGPU/WASM + IndexedDB ONNX 框架）；雲端由 Workers AI Llama 4 Scout 執行無偏見品質閘門與視覺評估，並以 Mistral Small 3.1 自動備援。", "cue": "可切換「目前雲端實機」與「下階段端側 ONNX 混合架構」。"}];
+const NOTES = [{"t": "12 秒", "title": "Slide 1｜開場＋團隊", "script": "各位評審 老師 同學你們好，我是Simon。\n那我想要開發petpulse AI是因為，台灣在醫療和高齡化這個範疇的微服務以及開發已經很飽和了，但寵物服務在台灣市場也非常大及需要被重視。\n\n我自已作為一個養了大概有10年貓的人，我希望主打臉部分析是原因是因為牠們不會說話，等我們飼主發現牠痛，往往已經太遲。", "cue": "Keywords：資工團隊、自己做上線、寵物也要重視、不會說話"}, {"t": "18 秒", "title": "Slide 2｜市場痛點", "script": "農業部最新數據，全國家貓 174.2 萬隻、首度超越狗勾，高齡腎病等等疾病快速攀升。\n那作為飼主，第一很常會分不清衝急診還是居家觀察；\n\n第二看診後的報告，跨院紙本血檢和報告分散，注意事項講不清。\n跟據這兩個飼養痛點，我把第一批目標群眾，放在付費意願最強的腎貓飼主，再擴展全年齡犬貓。", "cue": "Keywords：174.2 萬、首超家犬、兩大斷鏈、先腎貓後全齡"}, {"t": "18 秒", "title": "Slide 3｜創新技術", "script": "以我經驗，在每個功能開發背後，都需要科學驗證以及臨床可靠性。\n所以在疼痛分析這功能，我依據UdeM FGS 疼痛量表，把臉部拆成 48 個幾何點，然後針對 5 個面部指標，每項通常採0–2標準化評分。", "cue": "Keywords：拒絕黑箱、FGS 48 點、零分基線、飛輪、跟海外不同"}, {"t": "12 秒", "title": "Slide 4｜實機", "script": "在目前的進度，因為我要收集用戶資料，整套服務已部署在 Cloudflare。\n然後也因為要分析初步的付費意願，我有完整的DMP後台來優化日後的定價。\n\n那除了48 點快篩，其他功能我下一頁會帶過一下。評審掃 QR Code 輸入 CSTAR2026，現在就能實測。", "cue": "Keywords：非展示、已上線、四個 AI、掃碼實測"}, {"t": "16 秒", "title": "Slide 5｜閉環＋合規", "script": "呼應剛才有提到的飼主痛點，日常功能有：拍水碗/拍飼料的AI分析，血檢報告OCR記錄，產出看診用的摘要文件。\n\n獸醫師法，只做紀錄整理和就醫分流，絕不診斷、不開處方。", "cue": "Keywords：三秒快記、48H 摘要、不診斷"}, {"t": "22 秒（市場 40% 的主戰場）", "title": "Slide 6｜商業模式", "script": "商業模式是邊緣低算力訂閱制，我目前規劃每月 149 元，每戶變動成本約 22 元，毛利率約 79%，收支平衡點是380戶。\n\n行銷先是腎貓社群以及動物醫院合作，因為這社群飼主每天記錄、付費意願最強。\n站穩後我會再擴大全齡犬貓和到府保姆服務，以及把社交功能整合進去。", "cue": "Keywords：149、急診十分之一、22、79%、382 戶、先社群醫院後擴張"}, {"t": "12 秒", "title": "Slide 7｜發展＋收尾", "script": "目前實機上線，我已經跟據第一階段的20組封測去形合市場需求。\n接下來要同步進行的是獸醫師的意見，以及公開招募。\n讓每一次無聲疼痛都能被即時看見，謝謝評審。", "cue": "Keywords：實測招募中、獸醫審查、端側模型、無聲疼痛被看見"}, {"t": "Q&A 01", "title": "Slide 8｜Q&A：營運模式、行銷策略與獲利試算", "script": "NT$149/月 Pro + 免費紀錄入口，Cloudflare 邊緣變動成本約 22 元、毛利 79%、382 戶損益兩平；行銷以高齡腎貓醫院轉介及免登入 48H 獸醫摘要包自然裂變導流。", "cue": "依評審提問重點切換「營運策略」或「財務試算規模」按鈕。"}, {"t": "Q&A 02", "title": "Slide 9｜Q&A：品種／情緒／疼痛準確度防線", "script": "我們用三道防線提升準確度：第一、註冊強制建立個體特徵護照（記住天生與獸醫核可特徵並記錄動態正常範圍）；第二、零偏見兩級品質閘門（過暗／反光／打哈欠直接拒答不硬猜）；第三、臉部 FGS 結合飲水與血檢三軌交叉驗證。", "cue": "切換「品種／情緒／疼痛」或點「拒答演示」展示不硬猜原則。"}, {"t": "Q&A 03", "title": "Slide 10｜Q&A：AI 疼痛分析模型與端雲分工", "script": "目前實機採端雲協同：瀏覽器端負責影像壓縮、對位引導與 0ms 48 點無尺度幾何重算（並預置 WebGPU/WASM + IndexedDB ONNX 框架）；雲端由 Workers AI Llama 4 Scout 執行無偏見品質閘門與視覺評估，並以 Mistral Small 3.1 自動備援。", "cue": "可切換「目前雲端實機」與「下階段端側 ONNX 混合架構」。"}, {"t": "Q&A 04｜30 秒", "title": "Slide 11｜Q&A：會否取代獸醫 ×《獸醫師法》紅線", "script": "我不認為 App 應該取代獸醫，也不認為它需要讓飼主每天做健康檢查。\n但它應該能在需要就醫時，快速整理出有用的資訊。\n例如魚丸今天出現異常，飼主不必臨時翻找幾個月前的照片、聊天紀錄、藥袋和檢查報告，App 把平常零散的資訊整理成獸醫能理解、能使用的資料。\n\n【明確邊界（三個不做）】\n我們在產品設計與介面文案上嚴格守住三條紅線：不給予疾病確診、不給用藥劑量建議、不開立處方。\n\n【正確法律定位】\nPetPulse AI 定位是『居家健康紀錄整理＋科學文獻量化參考＋就醫分流導引』。我們呈現的是依據蒙特婁大學 FGS 文獻（滿分 10 分，達 4 分以上為建議諮詢參考門檻）的客觀幾何緊繃指標與飲水、血檢趨勢整合。當分數偏高或飲水驟降時，系統僅提示『建議盡快預約門診由獸醫師評估』，並產出 48 小時唯讀摘要包讓執業獸醫大幅縮短問診前的資訊收集時間。", "cue": "Keywords：不取代獸醫、魚丸就醫整理、不確診/不給劑量/不開處方、FGS ≥4分門檻、48H 唯讀摘要包"}];
 const REG_COLORS = { ear: '#4DEBA9', eye: '#22D3EE', muzzle: '#FBBF24', whiskers: '#F472B6' };
 const REG_NAMES = { ear: '耳部', eye: '眼眶', muzzle: '口鼻', whiskers: '鬍鬚' };
 const QR_IMG = "data:image/png;base64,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AABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCBrgPzY5lWt7etdt625bf88m69v8706+Rvf/Dy5jTcAABAkAAAgSAAAQJAAAIAgAQAAQQIAAIIEAAAECQAACBIAABAkAAAgSAAAQJAAAIAgY0A8xdTghxGTc1PnfWLyO5qy+Tex3W2/vSneAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAgowB/ckwxLmpQZIbR0xObD6H7eM0mwelbvtNnF7b5mfxbaND3gAAQJAAAIAgAQAAQQIAAIIEAAAECQAACBIAABAkAAAgSAAAQJAAAIAgAQAAQQIAAIKuHAPaPJBxI+e93+ZxmsmxlM3DPptHY06cPhemnicn533bd+QNAAAECQAACBIAABAkAAAgSAAAQJAAAIAgAQAAQQIAAIIEAAAECQAACBIAABAkAAAg6OXj/e3z2RcBAMzyBgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABAkAAAgCABAABBAgAAggQAAAQJAAAIEgAAECQAACBIAABA0H8AnDUBUahNMvgAAAAASUVORK5CYII=";
@@ -2129,7 +2290,7 @@ fitStage();
   rafId = requestAnimationFrame(step);
 })();
 
-// Dots (Slides 1-7) & Expandable Q&A Dock Menu (Slides 8-10)
+// Dots (Slides 1-7) & Expandable Q&A Dock Menu (Slides 8-11)
 const dotsWrap = document.getElementById('dots');
 for (let i = 0; i < 7; i++) {
   const b = document.createElement('button');
@@ -2834,7 +2995,7 @@ function generateQrSvg(text, sizePx = 264) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges" role="img" aria-label="手機遙控配對 QR Code"><rect width="${vb}" height="${vb}" fill="#FFFFFF"/><path d="${d}" fill="#041317"/></svg>`;
 }
 
-// ==================== SLIDES 8-10 Q&A INTERACTIVE CONTROLLERS ====================
+// ==================== SLIDES 8-11 Q&A INTERACTIVE CONTROLLERS ====================
 const S8_TABS = {
   b2c: {
     kicker: 'PILLAR 01｜FREEMIUM + PRO SUBSCRIPTION',
@@ -3059,7 +3220,25 @@ function selectS10Node(node, skipCooldown) {
   if (box) box.style.borderColor = d.color;
 }
 
-runAuto(() => { setS8Tab('b2c'); setS8Scale(0); setS9Factor('breed'); setS10Mode('live'); });
+let s11CurrentFocus = 'vet';
+function setS11Focus(focus) {
+  if (!isAutoTrigger) bumpManualCooldown();
+  const clean = (focus === 'redline' || focus === 'legal') ? focus : 'vet';
+  s11CurrentFocus = clean;
+  const panelMap = { vet: 's11-panel-vet', redline: 's11-panel-redline', legal: 's11-panel-legal' };
+  const tabMap = { vet: 's11-tab-vet', redline: 's11-tab-redline', legal: 's11-tab-legal' };
+  Object.keys(panelMap).forEach(k => {
+    const pEl = document.getElementById(panelMap[k]);
+    const tEl = document.getElementById(tabMap[k]);
+    if (pEl) {
+      pEl.classList.toggle('active', k === clean);
+      pEl.classList.toggle('dim', k !== clean);
+    }
+    if (tEl) tEl.classList.toggle('active', k === clean);
+  });
+}
+
+runAuto(() => { setS8Tab('b2c'); setS8Scale(0); setS9Factor('breed'); setS10Mode('live'); setS11Focus('vet'); });
 
 // Modals (QR Zoom, Remote Pairing, Live Portal, Screenshot Zoom, 48H Vet Packet)
 const PORTAL_PATHS = {
@@ -3507,6 +3686,8 @@ function applyRemoteState(data) {
         else if (typeof p.mode === 'string') setS10Mode(p.mode);
         if (typeof p.node === 'string') selectS10Node(p.node);
       });
+    } else if (act === 's11_focus') {
+      runRemoteAction(() => setS11Focus(typeof p.focus === 'string' ? p.focus : 'vet'));
     } else if (act === 'live_portal') {
       openLivePortalModal(p.target || 'home', p.path || '');
     } else if (act === 'live_ctrl') {
@@ -3709,6 +3890,12 @@ const SLIDE_LOOPS = {
     () => { clearSpotlights(); runAuto(() => selectS10Node('cloud')); return 2400; },
     () => { clearSpotlights(); runAuto(() => { setS10Mode('next'); selectS10Node('local'); }); return 2600; },
   ],
+  10: [
+    () => { clearSpotlights(); runAuto(() => setS11Focus('vet')); return 2600; },
+    () => { clearSpotlights(); runAuto(() => setS11Focus('redline')); return 2600; },
+    () => { clearSpotlights(); runAuto(() => setS11Focus('legal')); return 2600; },
+    () => { clearSpotlights(); runAuto(() => setS11Focus('vet')); focusEl('s11-pkt-btn'); return 2400; },
+  ],
 };
 
 function tickSlideLoop() {
@@ -3778,6 +3965,7 @@ window.addEventListener('keydown', e => {
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prevSlide(); }
   else if (e.key >= '1' && e.key <= '9') goSlide(parseInt(e.key, 10) - 1);
   else if (e.key === '0') goSlide(9);
+  else if (e.key === '-') goSlide(10);
   else if (e.key.toLowerCase() === 'a') toggleAutoLoop();
   else if (e.key.toLowerCase() === 'n') toggleNotes();
   else if (e.key.toLowerCase() === 'r') replayAnim();
