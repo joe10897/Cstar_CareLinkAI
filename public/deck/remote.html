@@ -513,10 +513,11 @@ input {
 
 .tp-script {
   font-size: var(--script-size, 19px);
-  line-height: 1.68;
+  line-height: 1.65;
   font-weight: 600;
   color: #F8FAFC;
   letter-spacing: 0.015em;
+  white-space: pre-line;
   user-select: text;
 }
 
@@ -533,6 +534,38 @@ input {
   font-size: 13.5px;
   line-height: 1.48;
   font-weight: 700;
+}
+
+.tp-cue-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tp-cue-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--amber);
+  letter-spacing: 0.03em;
+}
+
+.tp-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.tp-kw-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  color: #FEF3C7;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .tp-cue-icon {
@@ -1053,11 +1086,11 @@ input {
             <circle cx="12" cy="12" r="9"/>
             <polyline points="12 7 12 12 15 14"/>
           </svg>
-          <span id="tp-time-txt">00:00 – 00:10</span>
+          <span id="tp-time-txt">12 秒</span>
         </span>
         <span class="slide-counter-pill" id="tp-index">1 / 10</span>
       </div>
-      <h1 class="tp-title" id="tp-title">Slide 1｜封面與定位</h1>
+      <h1 class="tp-title" id="tp-title">Slide 1｜開場＋團隊</h1>
     </div>
 
     <div class="tp-script-scroll" id="tp-script-scroll">
@@ -1070,7 +1103,7 @@ input {
         <path d="M10 22h4"/>
         <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
       </svg>
-      <div><span style="color:var(--amber);font-weight:900;">動作節奏：</span><span id="tp-cue"></span></div>
+      <div class="tp-cue-body" id="tp-cue-body"></div>
     </div>
 
     <div class="tp-next-preview">
@@ -1174,46 +1207,46 @@ input {
 // Exact 10 slides synced word-for-word with build_interactive_deck.py (1-7 Pitch + 8-10 Judge Q&A)
 const SLIDES = [
   {
-    t: "00:00 – 00:10",
-    title: "Slide 1｜封面與定位",
-    script: "各位評審好，我們是 PetPulse AI。犬貓不會說話，等飼主發現牠痛，往往已經太遲。我們打造一套已經在 Cloudflare 雲端實機運作的 AI 疼痛視覺初篩與健康微服務。",
-    cue: "站定眼神掃視評審，話音落即切第 2 頁。"
+    t: "12 秒",
+    title: "Slide 1｜開場＋團隊",
+    script: "各位評審 老師 同學你們好，我是Simon。\n那我想要開發petpulse AI是因為，台灣在醫療和高齡化這個範疇的微服務以及開發已經很飽和了，但寵物服務在台灣市場也非常大及需要被重視。\n\n我自已作為一個養了大概有10年貓的人，我希望主打臉部分析是原因是因為牠們不會說話，等我們飼主發現牠痛，往往已經太遲。",
+    cue: "Keywords：資工團隊、自己做上線、寵物也要重視、不會說話"
   },
   {
-    t: "00:10 – 00:26",
-    title: "Slide 2｜市場剛需與兩大斷鏈",
-    script: "根據農業部 2025 調查，全國家貓已達 174.2 萬隻、首度超越家犬。我們從最高剛需的高齡腎病貓切入，解決半夜忍痛誤判與跨院紙本斷鏈兩大痛點。",
-    cue: "用手勢點出 174.2 萬與兩張斷鏈卡後切頁。"
+    t: "18 秒",
+    title: "Slide 2｜市場痛點",
+    script: "農業部最新數據，全國家貓 174.2 萬隻、首度超越狗勾，高齡腎病等等疾病快速攀升。\n那作為飼主，第一很常會分不清衝急診還是居家觀察；\n\n第二看診後的報告，跨院紙本血檢和報告分散，注意事項講不清。\n跟據這兩個飼養痛點，我把第一批目標群眾，放在付費意願最強的腎貓飼主，再擴展全年齡犬貓。",
+    cue: "Keywords：174.2 萬、首超家犬、兩大斷鏈、先腎貓後全齡"
   },
   {
-    t: "00:26 – 00:46",
-    title: "Slide 3｜48 點無尺度幾何與基線",
-    script: "技術拒絕黑箱：依據蒙特婁大學 FGS 量表，以雙眼內角距做無尺度正規化，並對齊毛孩自己的 0 分健康基線算偏移量；APP 內按下快篩鍵直接開啟相機與拍照對位輔助線。",
-    cue: "展示 0/10 與模擬 6/10 疼痛緊繃的耳眼形變與位移向量。"
+    t: "18 秒",
+    title: "Slide 3｜創新技術",
+    script: "以我經驗，在每個功能開發背後，都需要科學驗證以及臨床可靠性。\n所以在疼痛分析這功能，我依據UdeM FGS 疼痛量表，把臉部拆成 48 個幾何點，然後針對 5 個面部指標，每項通常採0–2標準化評分。",
+    cue: "Keywords：拒絕黑箱、FGS 48 點、零分基線、飛輪、跟海外不同"
   },
   {
-    t: "00:46 – 01:08",
-    title: "Slide 4｜Cloudflare 全端與 5 大 Vision AI",
-    script: "系統已上線 Cloudflare 邊緣雲端：Workers AI 驅動 48 點快篩、血檢 OCR、拍水碗水量偵測、拍成分表 AAFCO 安全鑑定與分流問診 5 大端點，搭配 D1 12 表與 30 組追蹤碼。",
-    cue: "指向實機入口 QR Code（CSTAR2026）與線上簡報 /deck/。"
+    t: "12 秒",
+    title: "Slide 4｜實機",
+    script: "在目前的進度，因為我要收集用戶資料，整套服務已部署在 Cloudflare。\n然後也因為要分析初步的付費意願，我有完整的DMP後台來優化日後的定價。\n\n那除了48 點快篩，其他功能我下一頁會帶過一下。評審掃 QR Code 輸入 CSTAR2026，現在就能實測。",
+    cue: "Keywords：非展示、已上線、四個 AI、掃碼實測"
   },
   {
-    t: "01:08 – 01:26",
-    title: "Slide 5｜居家到診間閉環 ＋ 獸醫師法紅線",
-    script: "依據飼主實測回饋，我們升級飲水雙模式（拍水碗 AI vs 醫療 ml）、乾濕食與 AAFCO 成分表鑑定、以及一鍵 24H 急診 GPS 查找，並串連血檢覆核與 48H 免登入獸醫包，嚴守《獸醫師法》。",
-    cue: "強調「2.9 誤讀 29」覆核、24H 急診查找與法律紅線。"
+    t: "16 秒",
+    title: "Slide 5｜閉環＋合規",
+    script: "呼應剛才有提到的飼主痛點，日常功能有：拍水碗/拍飼料的AI分析，血檢報告OCR記錄，產出看診用的摘要文件。\n\n獸醫師法，只做紀錄整理和就醫分流，絕不診斷、不開處方。",
+    cue: "Keywords：三秒快記、48H 摘要、不診斷"
   },
   {
-    t: "01:26 – 01:40",
-    title: "Slide 6｜商業模式與三大護城河",
-    script: "邊緣訂閱規劃假設 NT$149/月（夜間急診費 1/10），變動成本約 22 元、毛利率約 79%、約 382 戶損益兩平；長期擴展醫院看板與認證到府保姆交接。",
-    cue: "數字清晰精煉，說完即進第 7 頁避免超時。"
+    t: "22 秒（市場 40% 的主戰場）",
+    title: "Slide 6｜商業模式",
+    script: "商業模式是邊緣低算力訂閱制，我目前規劃每月 149 元，每戶變動成本約 22 元，毛利率約 79%，收支平衡點是380戶。\n\n行銷先是腎貓社群以及動物醫院合作，因為這社群飼主每天記錄、付費意願最強。\n站穩後我會再擴大全齡犬貓和到府保姆服務，以及把社交功能整合進去。",
+    cue: "Keywords：149、急診十分之一、22、79%、382 戶、先社群醫院後擴張"
   },
   {
-    t: "01:40 – 01:52",
-    title: "Slide 7｜實測驅動迭代與願景收尾",
-    script: "目前雲端 AI、PWA 與桌面小工具已 LIVE，並已回收首波實測問卷、快速上線 24H 急診定位與水碗／成分表 AI 升級；下階段推進端側權重與 LINE 推播。謝謝評審！",
-    cue: "110 秒舉牌時從容收尾，避開 120 秒響鈴！"
+    t: "12 秒",
+    title: "Slide 7｜發展＋收尾",
+    script: "目前實機上線，我已經跟據第一階段的20組封測去形合市場需求。\n接下來要同步進行的是獸醫師的意見，以及公開招募。\n讓每一次無聲疼痛都能被即時看見，謝謝評審。",
+    cue: "Keywords：實測招募中、獸醫審查、端側模型、無聲疼痛被看見"
   },
   {
     t: "Q&A 01",
@@ -1374,7 +1407,18 @@ function renderSlideContent(animate) {
   indexPill.classList.toggle('qa', isQa);
   document.getElementById('tp-title').textContent = s.title;
   document.getElementById('tp-script').textContent = s.script;
-  document.getElementById('tp-cue').textContent = s.cue;
+
+  const cueBody = document.getElementById('tp-cue-body');
+  if (s.cue && s.cue.startsWith('Keywords：')) {
+    const kws = s.cue.slice('Keywords：'.length).split('、').map(k => k.trim()).filter(Boolean);
+    cueBody.innerHTML =
+      '<div class="tp-cue-label">重點關鍵字</div>' +
+      '<div class="tp-keywords">' +
+        kws.map(k => '<span class="tp-kw-chip">' + escapeHtml(k) + '</span>').join('') +
+      '</div>';
+  } else {
+    cueBody.innerHTML = '<span style="color:var(--amber);font-weight:900;">動作節奏：</span><span>' + escapeHtml(s.cue || '') + '</span>';
+  }
 
   const pct = ((currentSlide + 1) / SLIDES.length) * 100;
   document.getElementById('slide-progress-bar').style.width = pct.toFixed(2) + '%';
